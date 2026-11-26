@@ -1,0 +1,129 @@
+# Project context
+
+Stable background for the project. For *what is happening now*, see
+[`ROADMAP.md`](ROADMAP.md). For reference notes (migrations, tools), see
+[`NOTES.md`](NOTES.md).
+
+## Academic context
+
+- Terminal project (proyecto terminal) for Ingeniería en Computación,
+  UAM Cuajimalpa.
+- No fixed deadline; periodic, informal reviews with the advisor.
+- No mandated template or benchmarks. The process is flexible.
+- Expected report: theoretical framework, methodology, results, and analysis.
+  It is **not** meant to be a research paper.
+- Guiding principle: neither the simplest possible version nor unnecessary
+  complexity. Every addition should support a comparison in the report.
+
+## Goal
+
+Optimize cryptocurrency portfolios with Particle Swarm Optimization (PSO) and
+**compare a small set of PSO configurations** on the same data.
+
+The central question, in working form:
+
+> How do the choice of risk measure and the choice of velocity model affect the
+> quality, stability (across seeds), and convergence of PSO-optimized
+> portfolios?
+
+## Scope
+
+In scope:
+
+- Long-only, fully invested portfolios (`w_i ≥ 0`, `Σ w_i = 1`).
+- Minimum risk subject to a target expected return, swept across the feasible
+  range to trace an approximate efficient frontier.
+- At least **2 risk measures × 2 velocity models**, giving 4 configurations.
+- Multiple seeds per configuration and target, to measure variability.
+- Recording raw run data (per iteration and per particle) for convergence and
+  diversity analysis.
+
+Undecided or optional:
+
+- Swarm topology (global vs ring) as a third factor. It doubles the number of
+  configurations (4 → 8); see the open decisions below.
+- A non-PSO reference, such as an equal-weight portfolio or an analytic
+  minimum-variance solution, used to check results.
+- Out-of-sample evaluation (backtest).
+
+Out of scope: short selling, leverage, transaction costs, cardinality limits,
+rebalancing strategies, live trading.
+
+## Methodology decisions
+
+Changing any of these changes results. Record each change here and in
+`CHANGELOG.md`.
+
+| Topic | Current decision |
+|---|---|
+| Price data | Yahoo Finance via `yahoo_finance_api`, stored in `market_prices` |
+| Alignment | Keep only timestamps present for every requested asset |
+| Returns | **Simple** returns between consecutive prices (the legacy Python version used log returns) |
+| Expected return | Mean of `R · w` (per period) |
+| Risk (implemented) | Population variance (ddof = 0) of portfolio returns |
+| Fitness | `F(w; τ) = risk(w) + λ · max(0, τ − r̄(w))`, a one-sided penalty (only falling short of the target is penalized) |
+| Feasibility | `shortfall ≤ eps` and finite fitness; defaults `λ = 50`, `eps = 1e-6` |
+| Constraint handling | Clip negative weights to 0, then normalize; uniform weights if all are 0 |
+| Initialization | Uniform random weights, repaired; zero velocity |
+| Stopping | Fixed number of iterations (`StopReason::MaxIterations`) |
+| Topology | Global best only |
+| Annualization | `periods_per_year` in config (365 for crypto, ~252 for stocks); used by `DatasetStats` |
+
+Known open issues in the formulation:
+
+- How to choose or scale the penalty `λ` (TODO in `config.toml`).
+- How to handle non-finite fitness during global-best selection
+  (TODOs in `pso.rs` and `particle.rs`).
+
+## Architecture
+
+```text
+Yahoo Finance ──update-db──▶ PostgreSQL: market_prices
+                                   │
+                         dataset::build (align + returns)
+                                   ▼
+                       Dataset { assets, timestamps, returns }
+                                   │
+          Pso::new(fitness, velocity, …, seeded StdRng)
+                                   │  optimization(&mut RunRecorder)
+                                   ▼
+             RunResult + per-iteration / per-particle records
+                                   │
+                      (planned) PostgreSQL: experiments → runs
+                                   │       → run_iterations → run_particle_iterations
+                                   ▼
+            Metabase (quick exploration)   Quarto (dashboard + report)
+```
+
+The strategy traits (`FitnessFunction`, `RiskMeasure`, `VelocityModel`) are the
+extension points for new variants. Each one also exposes `name()` and
+`params()`, so the configuration of every run can be stored.
+
+## Data model (PostgreSQL)
+
+- `market_prices(symbol, timestamp, open, high, low, close, adjclose, volume)`.
+- `experiments`: an immutable snapshot of tickers (in weight order), date range,
+  dataset statistics, effective config (JSONB), and `algorithm_version`.
+- `runs`: one per (experiment, seed, target return); status
+  `running|completed|failed`; final result.
+- `run_iterations`: global-best and swarm statistics per iteration.
+- `run_particle_iterations`: the state of each particle per iteration.
+- View `run_particle_weights`: weights expanded with ticker names.
+
+## Tooling
+
+- **Rust** (edition 2024): optimizer and data pipeline. The CLI is `pso-crypto`.
+- **PostgreSQL 17** (docker compose): market data, experiments, results.
+- **Metabase** (docker compose, port 3000): quick, ad-hoc exploration of the database.
+- **Quarto** (planned): an analysis dashboard and the final report, with figures
+  generated directly from the database. The language for analysis cells
+  (Python or R) is still undecided.
+- **Nix flake + direnv**: dev shell. **just**: command shortcuts.
+
+## History
+
+The first version was written in Python and Streamlit (`origin/main`). It had
+5 risk measures (CVaR, VaR, variance, semivariance, max drawdown), Inertia and
+Constriction velocity models, Ring and Global topologies, convergence-based
+stopping, and a backtest. The Rust rewrite on `revamp` replaces it entirely and
+deliberately starts fresh instead of porting it.

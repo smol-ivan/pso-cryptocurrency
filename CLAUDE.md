@@ -1,0 +1,84 @@
+# CLAUDE.md
+
+Undergraduate terminal project (Ingeniería en Computación, UAM Cuajimalpa):
+**cryptocurrency portfolio optimization with Particle Swarm Optimization**,
+written in Rust, with PostgreSQL for market data and experiment results, and
+Quarto (planned) for the analysis dashboard and the final report.
+
+## Read first
+
+- `docs/ROADMAP.md`: **project status, current focus, next steps**. Start here.
+- `docs/PROJECT_CONTEXT.md`: goals, scope, methodology decisions, architecture.
+- `docs/NOTES.md`: reference notes (migration rules, DB inspection tools).
+- `EXPERIMENT-ROADMAP.md`: detailed step-by-step plan for persisting runs and
+  building experiments (milestones M2–M3 of the main roadmap).
+
+## Working with the user
+
+- The user writes in Spanish; reply in Spanish. Code, comments, and docs are in English.
+- The user is new to data analysis and experimental design: explain the reasoning
+  behind recommendations, and prefer the simplest approach that is still rigorous.
+- At the end of a work session (or when a milestone step changes), update
+  `docs/ROADMAP.md`: tick finished items, rewrite "Current focus", and add a
+  one-line entry to the session log. This file is how the user picks the project
+  back up after a break.
+- Methodology changes (return definition, fitness formula, constraints,
+  annualization) affect results: record them in `docs/PROJECT_CONTEXT.md` under
+  "Methodology decisions" and in `CHANGELOG.md` with "afecta resultados: sí/no".
+
+## Branches
+
+- `revamp` (current work): Rust rewrite. Its history is **unrelated** to `main`.
+- `origin/main`: legacy Python/Streamlit version. It is being fully replaced; do
+  not port from it unless asked.
+
+## Commands
+
+Dev shell: `nix develop` (via direnv). Secrets live in `.env` (see `.env.example`).
+The binary does **not** read `.env` itself: direnv exports it (`.envrc` = `use flake`
++ `dotenv_if_exists`; `.envrc` is gitignored, recreate it on a fresh clone).
+
+```sh
+just up / just down       # PostgreSQL 17 + Metabase (docker compose)
+just migrate              # apply sqlx migrations
+just dev-update           # download Yahoo data for config.toml tickers -> market_prices
+just dev-bound            # print min/max feasible target return for the dataset
+just dev-single           # run one seeded PSO optimization
+just doc-open             # rustdoc with KaTeX math
+cargo test                # integration tests live in tests/
+cargo fmt --check && cargo clippy --all-targets --all-features
+```
+
+CLI: `pso-crypto [--config path] {update-db|target-bounds|optimize-single-test [-t TARGET] [-s SEED]}`.
+
+## Architecture (src/)
+
+- `config.rs`: TOML + `APP__...` env overrides + `DATABASE_URL`; `Settings::validate()`.
+  `effective_config_json()` excludes the database section (no secrets).
+- `market_data/`: `provider/yahoo.rs` (download) → `repository/postgres.rs`
+  (transactional upsert on `(symbol, timestamp)`) → `dataset/builder.rs`
+  (common timestamps only, simple returns, rows = observations, cols = assets).
+- `domain/`: `Dataset`, `Evaluation`, `DatasetStats`, `Weights` type aliases.
+- `optimizer/pso/`: `Pso` (one optimization run), `Particle`, strategy traits
+  `FitnessFunction` / `RiskMeasure` / `VelocityModel`, built from config enums in
+  `config.rs` (`kind = "..."`, snake_case). `RunRecorder` (`MemoryRecorder`,
+  `NoopRecorder`) captures per-iteration and per-particle snapshots.
+- `build_info.rs`: `algorithm_version()` = `CARGO_PKG_VERSION+githash[.dirty]`.
+- `migrations/`: `market_prices`; `experiments → runs → run_iterations →
+  run_particle_iterations` (schema exists, **no Rust code writes to it yet**).
+
+## Invariants
+
+- Asset order: `Dataset.assets[i]` ↔ return column `i` ↔ weight dimension `i`
+  ↔ `experiments.tickers[i]`.
+- Weights are long-only and fully invested (`w ≥ 0`, `Σw = 1`), enforced by
+  `VelocityModel::repair_position`.
+- Fitness is minimized; personal bests update only on strict improvement.
+- Determinism: all randomness comes from the seeded `StdRng` passed to `Pso`.
+  Same seed + config + data ⇒ same result (covered by tests).
+- `Pso` handles a single optimization only. Experiments, target sweeps, and
+  frontier selection belong to an application layer above it.
+- Migrations are timestamped and reversible (`.up.sql` + `.down.sql`). Once real
+  experiment results exist, never edit or delete an applied migration (see `docs/NOTES.md`).
+- Use `anyhow::Context` / `ensure!` at I/O and validation boundaries; never
+  silently substitute data.
