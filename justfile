@@ -4,6 +4,11 @@ up:
 down:
     docker compose down
 
+# Remove containers, network and volumes: deletes ALL database data (app_data and metabase)
+[confirm("This deletes every container volume (market data, experiments, Metabase). Continue? [y/N]")]
+nuke:
+    docker compose down --volumes --remove-orphans
+
 psql:
     psql "$DATABASE_URL"
 
