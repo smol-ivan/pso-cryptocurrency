@@ -8,7 +8,8 @@ fn computes_population_statistics() {
         vec!["BTC".into(), "ETH".into()],
         vec![100, 200, 300],
         array![[1.0, 2.0], [3.0, 4.0], [5.0, 8.0]],
-    );
+    )
+    .unwrap();
 
     let stats = DatasetStats::from_dataset(&dataset, 365.0).unwrap();
 
@@ -32,10 +33,4 @@ fn computes_population_statistics() {
             max: 14.0 / 3.0
         }
     );
-}
-
-#[test]
-fn requires_two_observations() {
-    let dataset = Dataset::new(vec!["BTC".into()], vec![100], array![[1.0]]);
-    assert!(DatasetStats::from_dataset(&dataset, 365.0).is_err());
 }

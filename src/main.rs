@@ -58,9 +58,10 @@ async fn main() -> Result<()> {
                 settings.dataset.end,
             )
             .await?;
-            println!("Target return bounds");
-            println!("MIN: {:?}", dataset.target_return_bounds()?.0);
-            println!("MAX: {:?}", dataset.target_return_bounds()?.1);
+            let bounds = dataset.target_return_bounds()?;
+            println!("Target return bounds (per period)");
+            println!("MIN: {:?}", bounds.min);
+            println!("MAX: {:?}", bounds.max);
         }
 
         Commands::OptimizeSingleTest {

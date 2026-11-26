@@ -19,9 +19,9 @@ build:
 test:
     cargo test
 
-# Schema tests: need the database running (just up) and DATABASE_URL
+# Database tests (#[ignore]): need the database running (just up) and DATABASE_URL
 test-db:
-    cargo test --test schema -- --ignored
+    cargo test -- --ignored
 
 dev-bound:
     cargo run -- target-bounds

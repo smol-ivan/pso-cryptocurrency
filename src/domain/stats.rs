@@ -28,8 +28,9 @@ impl DatasetStats {
         let n_observations = dataset.returns.nrows();
         let n_assets = dataset.returns.ncols();
         ensure!(
-            n_observations >= 2,
-            "dataset must contain at least 2 observations"
+            n_observations >= Dataset::MIN_OBSERVATIONS,
+            "dataset must contain at least {} observations",
+            Dataset::MIN_OBSERVATIONS
         );
         ensure!(
             dataset.timestamps.len() == n_observations,
@@ -82,11 +83,7 @@ impl DatasetStats {
                     .collect()
             })
             .collect();
-        let min = mean_returns.iter().copied().fold(f64::INFINITY, f64::min);
-        let max = mean_returns
-            .iter()
-            .copied()
-            .fold(f64::NEG_INFINITY, f64::max);
+        let target_return_bounds = dataset.target_return_bounds()?;
 
         Ok(Self {
             assets: dataset.assets.clone(),
@@ -98,7 +95,7 @@ impl DatasetStats {
             covariance,
             return_type: "simple".to_owned(),
             periods_per_year,
-            target_return_bounds: TargetReturnBounds { min, max },
+            target_return_bounds,
         })
     }
 }

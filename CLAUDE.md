@@ -46,7 +46,7 @@ just dev-bound            # print min/max feasible target return for the dataset
 just dev-single           # run one seeded PSO optimization
 just doc-open             # rustdoc with KaTeX math
 cargo test                # all tests live in tests/ (no in-source test modules)
-just test-db              # DB schema tests (#[ignore]); needs `just up` + DATABASE_URL
+just test-db              # DB tests (#[ignore]); needs `just up` + DATABASE_URL
 cargo fmt --check && cargo clippy --all-targets --all-features
 ```
 

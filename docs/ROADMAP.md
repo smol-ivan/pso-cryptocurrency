@@ -112,6 +112,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-11-26: Review A1 done: dataset validation (no more panic or fake zero fitness on empty data), single bounds implementation. Next: review item A2.
 - 2026-11-26: Review break: wrote `docs/REVIEW-2026-11-26.md` (technical, methodological, rustdoc findings). Moved all tests to `tests/`, added determinism + analytic min-variance tests, `just test` / `just test-db`. Code behavior unchanged.
 - 2026-11-26: Rewrote `README.md` for the Rust version.
 - 2026-11-26: Fixed "relative URL without a base" (DATABASE_URL was never loaded): direnv now loads `.env`, empty URL fails validation, dropped unused `dotenv` crate. Added `just nuke`.

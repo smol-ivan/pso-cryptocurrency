@@ -70,12 +70,14 @@ impl RiskMeasure for VarianceRisk {
     }
 
     fn risk(&self, portfolio_returns: &Array1<f64>) -> f64 {
-        let mean = portfolio_returns.mean().unwrap_or(0.0);
+        // NaN (not 0) on empty input, so the run fails instead of
+        // reporting a fake zero risk.
+        let mean = portfolio_returns.mean().unwrap_or(f64::NAN);
 
         portfolio_returns
             .mapv(|r| (r - mean).powi(2))
             .mean()
-            .unwrap_or(0.0)
+            .unwrap_or(f64::NAN)
     }
 }
 
@@ -98,7 +100,8 @@ impl FitnessFunction for PenalizedFitness {
         target_return: f64,
     ) -> Evaluation {
         let portfolio_returns = returns.dot(position);
-        let expected_return = portfolio_returns.mean().unwrap_or(0.0);
+        // NaN on empty input: the evaluation becomes non-finite, never a fake 0.
+        let expected_return = portfolio_returns.mean().unwrap_or(f64::NAN);
         let risk = self.risk.risk(&portfolio_returns);
         let shortfall = (target_return - expected_return).max(0.0);
         let penalty = self.params.penalty * shortfall;
