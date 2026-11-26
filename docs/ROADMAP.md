@@ -90,7 +90,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 ## Housekeeping backlog
 
-- [ ] `README.md` still describes the legacy Python/Streamlit version; rewrite it for Rust
+- [x] Rewrite `README.md` for the Rust version
 - [ ] `.github/copilot-instructions.md` is superseded by `CLAUDE.md`; delete it or keep it in sync
 - [x] Remove the test migration (`resultados` table); the history was reset because the DB only held re-downloadable data
 - [ ] Code TODOs: non-finite fitness handling, DB health check, dimension validation, ticker validation
@@ -107,6 +107,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-11-26: Rewrote `README.md` for the Rust version.
 - 2026-11-26: Fixed "relative URL without a base" (DATABASE_URL was never loaded): direnv now loads `.env`, empty URL fails validation, dropped unused `dotenv` crate. Added `just nuke`.
 - 2026-11-25: Removed the test migration `20261028224604_setup_inicial_prueba`; added `docs/NOTES.md` (migration rules, DB tools). Run `just reset-db` + `just dev-update` locally.
 - 2026-11-25: Added `CLAUDE.md`, `docs/PROJECT_CONTEXT.md`, and this roadmap. Code unchanged; next step is M2 persistence.
