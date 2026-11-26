@@ -88,7 +88,7 @@ impl Particle {
         target_return: f64,
     ) -> bool {
         // TODO: Validate particle dimensions against the provided return matrix.
-        let new_eval = function.get_fitness(&self.position, &returns, target_return);
+        let new_eval = function.get_fitness(&self.position, returns, target_return);
 
         // TODO: Define how non-finite fitness values should be handled.
         let improved = new_eval.fitness < self.best_eval.fitness;

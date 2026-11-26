@@ -10,7 +10,7 @@
 use sqlx::Row;
 use std::collections::{BTreeMap, HashMap};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use ndarray::Array2;
 use sqlx::PgPool;
 use time::OffsetDateTime;

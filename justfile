@@ -15,6 +15,14 @@ psql:
 build:
     cargo build
 
+# Unit and integration tests (no database needed)
+test:
+    cargo test
+
+# Schema tests: need the database running (just up) and DATABASE_URL
+test-db:
+    cargo test --test schema -- --ignored
+
 dev-bound:
     cargo run -- target-bounds
 

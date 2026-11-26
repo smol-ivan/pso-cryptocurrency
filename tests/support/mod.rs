@@ -1,8 +1,28 @@
+//! Shared fixtures for the integration tests.
+//!
+//! Each file in `tests/` is compiled as its own crate and uses only part of
+//! this module, so unused-item warnings are silenced here.
+#![allow(dead_code)]
+
 use std::fs;
 
 use anyhow::Result;
 use config::Environment;
+use ndarray::{Array2, array};
 use pso_cryptocurrency::config::Settings;
+
+/// Target return used with [`sample_returns`].
+pub const TARGET: f64 = 0.02;
+
+/// Small 4 × 3 return matrix (rows = observations, columns = assets).
+pub fn sample_returns() -> Array2<f64> {
+    array![
+        [0.01, 0.02, -0.01],
+        [0.03, -0.02, 0.04],
+        [-0.01, 0.01, 0.02],
+        [0.02, 0.03, -0.03],
+    ]
+}
 
 pub const MINIMAL_TOML: &str = r#"
 [dataset]

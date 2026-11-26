@@ -306,34 +306,3 @@ fn diversity(swarm: &[Particle]) -> (f64, f64, Vec<f64>) {
 
     (to_centroid, pairwise, std_per_dim)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn summary_matches_hand_computation() {
-        let s = Summary::of(&[1.0, 2.0, 3.0, 4.0, 5.0]);
-        assert_eq!(s.min, 1.0);
-        assert_eq!(s.median, 3.0);
-        assert_eq!(s.max, 5.0);
-        assert_eq!(s.mean, 3.0);
-        assert!((s.p25 - 2.0).abs() < 1e-12);
-        assert!((s.p75 - 4.0).abs() < 1e-12);
-        // population std of 1..5 is sqrt(2)
-        assert!((s.std - 2f64.sqrt()).abs() < 1e-12);
-    }
-
-    #[test]
-    fn summary_of_empty_is_nan() {
-        assert!(Summary::of(&[]).mean.is_nan());
-    }
-
-    #[test]
-    fn finite_or_none_maps_only_non_finite_values_to_none() {
-        assert_eq!(finite_or_none(1.5), Some(1.5));
-        assert_eq!(finite_or_none(f64::NAN), None);
-        assert_eq!(finite_or_none(f64::INFINITY), None);
-        assert_eq!(finite_or_none(f64::NEG_INFINITY), None);
-    }
-}
