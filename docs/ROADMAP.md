@@ -12,6 +12,10 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 > run_particle_iterations` exists. Next: write the repository functions that
 > insert a run and its records, and connect them to `MemoryRecorder` +
 > `RunResult`. Details are in `EXPERIMENT-ROADMAP.md`, Phase 2.
+>
+> Before starting, read `docs/REVIEW-2026-11-26.md`, section A: items 1–5
+> (empty-dataset panic, persist `best_position`, particle-row volume, unique
+> runs, `.dirty` flag) touch the persistence work directly.
 
 ## Milestones
 
@@ -94,6 +98,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 - [ ] `.github/copilot-instructions.md` is superseded by `CLAUDE.md`; delete it or keep it in sync
 - [x] Remove the test migration (`resultados` table); the history was reset because the DB only held re-downloadable data
 - [ ] Code TODOs: non-finite fitness handling, DB health check, dimension validation, ticker validation
+- [ ] Work through `docs/REVIEW-2026-11-26.md` (sections B–D: methodology decisions, code quality, rustdoc)
 
 ## Open questions
 
@@ -107,6 +112,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-11-26: Review break: wrote `docs/REVIEW-2026-11-26.md` (technical, methodological, rustdoc findings). Moved all tests to `tests/`, added determinism + analytic min-variance tests, `just test` / `just test-db`. Code behavior unchanged.
 - 2026-11-26: Rewrote `README.md` for the Rust version.
 - 2026-11-26: Fixed "relative URL without a base" (DATABASE_URL was never loaded): direnv now loads `.env`, empty URL fails validation, dropped unused `dotenv` crate. Added `just nuke`.
 - 2026-11-25: Removed the test migration `20261028224604_setup_inicial_prueba`; added `docs/NOTES.md` (migration rules, DB tools). Run `just reset-db` + `just dev-update` locally.
