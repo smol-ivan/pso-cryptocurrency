@@ -138,6 +138,8 @@ fn validates_all_required_constraints() {
         }),
         ("small swarm", |s| s.pso.swarm_size = 1),
         ("zero iterations", |s| s.pso.iterations = 0),
+        ("empty database url", |s| s.database.url.clear()),
+        ("blank database url", |s| s.database.url = "  ".into()),
         ("zero connections", |s| s.database.max_connections = 0),
         ("negative penalty", |s| s.pso.fitness.penalty = -1.0),
         ("non-finite penalty", |s| s.pso.fitness.penalty = f64::NAN),

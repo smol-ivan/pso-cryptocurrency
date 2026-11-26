@@ -138,6 +138,10 @@ impl Settings {
             "pso.seed must be less than or equal to i64::MAX"
         );
         ensure!(
+            !self.database.url.trim().is_empty(),
+            "DATABASE_URL is not set: define it in .env (loaded by direnv) or export it"
+        );
+        ensure!(
             self.database.max_connections >= 1,
             "database.max_connections must be at least 1"
         );
