@@ -14,4 +14,4 @@ pub use recorder::{
 pub use velocity::{InertiaM, InertiaParams, VelocityModel};
 
 mod pso;
-pub use pso::{Pso, RunResult, StopReason};
+pub use pso::{BestSolution, Pso, RunResult, StopReason};

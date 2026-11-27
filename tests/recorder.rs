@@ -70,10 +70,10 @@ fn recorder_captures_each_iteration_and_particle() {
         (TARGET - recorder.particles[0].expected_return).max(0.0)
     );
     let last = recorder.iterations.last().unwrap();
-    assert_eq!(last.gbest_fitness, result.best.best_eval.fitness);
-    assert_eq!(last.gbest_shortfall, result.best.best_eval.shortfall);
-    assert_eq!(last.gbest_penalty, result.best.best_eval.penalty);
-    assert_eq!(last.gbest_feasible, result.best.best_eval.feasible);
+    assert_eq!(last.gbest_fitness, result.best.eval.fitness);
+    assert_eq!(last.gbest_shortfall, result.best.eval.shortfall);
+    assert_eq!(last.gbest_penalty, result.best.eval.penalty);
+    assert_eq!(last.gbest_feasible, result.best.eval.feasible);
 }
 
 /// Recording must observe the run without changing it.
@@ -85,8 +85,8 @@ fn memory_and_noop_recorders_preserve_the_same_best_fitness() {
     let noop_result = make_pso().optimization(&mut NoopRecorder).unwrap();
 
     assert_eq!(
-        memory_result.best.best_eval.fitness,
-        noop_result.best.best_eval.fitness
+        memory_result.best.eval.fitness,
+        noop_result.best.eval.fitness
     );
 }
 

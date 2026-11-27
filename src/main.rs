@@ -104,7 +104,7 @@ async fn main() -> Result<()> {
             let result = pso.optimization(&mut recorder)?;
             println!(
                 "Optimization finished after {} iterations with fitness {:?}",
-                result.iterations_run, result.best.best_eval.fitness
+                result.iterations_run, result.best.eval.fitness
             );
         }
     };

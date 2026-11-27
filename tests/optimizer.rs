@@ -57,7 +57,7 @@ fn same_seed_reproduces_the_whole_run() {
             .optimization(&mut recorder)
             .unwrap();
         let positions: Vec<Vec<f64>> = recorder.particles.into_iter().map(|p| p.position).collect();
-        (result.best.best_position, result.best.best_eval, positions)
+        (result.best.weights, result.best.eval, positions)
     };
 
     assert_eq!(run(), run());
@@ -90,11 +90,11 @@ fn converges_to_analytic_minimum_variance_for_two_assets() {
             .optimization(&mut NoopRecorder)
             .unwrap();
 
-        assert!(result.best.best_eval.feasible);
+        assert!(result.best.eval.feasible);
         assert!(
-            (result.best.best_position[0] - analytic_w1).abs() < 1e-4,
+            (result.best.weights[0] - analytic_w1).abs() < 1e-4,
             "seed {seed}: pso {} vs analytic {analytic_w1}",
-            result.best.best_position[0]
+            result.best.weights[0]
         );
     }
 }
@@ -116,4 +116,22 @@ fn optimization_rejects_non_finite_global_best() {
     let error = pso.optimization(&mut NoopRecorder).unwrap_err();
 
     assert!(error.to_string().contains("3 iterations"));
+}
+
+/// The reported weights and evaluation describe the same portfolio:
+/// evaluating `best.weights` again reproduces `best.eval` exactly.
+/// This is what `runs.final_weights` and `runs.final_*` will store.
+#[test]
+fn best_solution_weights_match_its_evaluation() {
+    let result = default_pso(sample_returns(), TARGET, 20, 11)
+        .optimization(&mut NoopRecorder)
+        .unwrap();
+
+    let reevaluated = FitnessConfig::default().build().get_fitness(
+        &result.best.weights,
+        &sample_returns(),
+        TARGET,
+    );
+
+    assert_eq!(reevaluated, result.best.eval);
 }

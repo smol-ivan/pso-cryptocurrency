@@ -10,7 +10,10 @@ use super::fitness::FitnessFunction;
 use super::particle::Particle;
 use super::velocity::VelocityModel;
 use crate::{
-    domain::types::{Momentums, Weights},
+    domain::{
+        Evaluation,
+        types::{Momentums, Weights},
+    },
     optimizer::pso::{RunRecorder, recorder::IterationSnapshot},
 };
 
@@ -23,11 +26,34 @@ pub enum StopReason {
     MaxIterations,
 }
 
+/// Best solution found by a run: the global-best weights and their evaluation.
+///
+/// It is built from the global-best particle's *personal best*
+/// (`best_position`, `best_eval`), never from its current state, so
+/// `weights` and `eval` always describe the same portfolio.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BestSolution {
+    /// Portfolio weights, in the same order as the dataset assets.
+    pub weights: Weights,
+
+    /// Evaluation of `weights` (fitness, expected return, risk, ...).
+    pub eval: Evaluation,
+}
+
+impl BestSolution {
+    fn from_particle(particle: &Particle) -> Self {
+        Self {
+            weights: particle.best_position.clone(),
+            eval: particle.best_eval.clone(),
+        }
+    }
+}
+
 /// Outcome of a complete PSO run.
 #[derive(Debug)]
 pub struct RunResult {
-    /// Global best particle found
-    pub best: Particle,
+    /// Best solution found (global best).
+    pub best: BestSolution,
 
     /// Iterations actually executed
     pub iterations_run: usize,
@@ -168,7 +194,7 @@ impl Pso {
         );
 
         Ok(RunResult {
-            best: best_global,
+            best: BestSolution::from_particle(&best_global),
             iterations_run: self.iterations,
             total_evals: self.iterations * self.swarm_size,
             duration: run_start.elapsed(),
