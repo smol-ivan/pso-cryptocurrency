@@ -92,7 +92,12 @@ impl Settings {
             .add_source(environment.separator("__").try_parsing(true))
             .set_override_option("database.url", database_url)?
             .build()
-            .with_context(|| format!("failed to load configuration from {path}"))?;
+            .with_context(|| {
+                format!(
+                    "failed to load configuration from {path} \
+                     (create it with `cp config.example.toml config.toml`)"
+                )
+            })?;
 
         let settings: Self = settings
             .try_deserialize()

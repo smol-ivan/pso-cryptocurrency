@@ -71,7 +71,7 @@ Changing any of these changes results. Record each change here and in
 
 Known open issues in the formulation:
 
-- How to choose or scale the penalty `λ` (TODO in `config.toml`).
+- How to choose or scale the penalty `λ` (open question in `ROADMAP.md`).
 - How to handle non-finite fitness during global-best selection
   (TODOs in `pso.rs` and `particle.rs`).
 

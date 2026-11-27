@@ -27,6 +27,7 @@ PostgreSQL client tools, `sqlx-cli`, Docker Compose, `just`, and OpenBLAS.
 
 ```sh
 cp .env.example .env                 # set real PostgreSQL credentials
+cp config.example.toml config.toml   # local run configuration (not tracked)
 printf 'use flake\ndotenv_if_exists\n' > .envrc
 direnv allow                         # enters the Nix shell and exports .env
 
@@ -53,8 +54,8 @@ pso-crypto [--config <path>] <command>
       -s, --seed            Override pso.seed
 ```
 
-Configuration lives in `config.toml` (see `config.example.toml`): tickers and
-date range, swarm size, iterations, seed, fitness (penalty and risk measure),
+Configuration lives in `config.toml`, a local untracked copy of
+`config.example.toml`: tickers and date range, swarm size, iterations, seed, fitness (penalty and risk measure),
 and velocity model. Any value can be overridden with `APP__SECTION__KEY`
 environment variables.
 

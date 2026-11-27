@@ -37,6 +37,9 @@ Quarto (planned) for the analysis dashboard and the final report.
 Dev shell: `nix develop` (via direnv). Secrets live in `.env` (see `.env.example`).
 The binary does **not** read `.env` itself: direnv exports it (`.envrc` = `use flake`
 + `dotenv_if_exists`; `.envrc` is gitignored, recreate it on a fresh clone).
+`config.toml` is also untracked: create it with `cp config.example.toml config.toml`.
+The experiment config is stored in the database, so `config.toml` stays local.
+Keep `config.example.toml` valid (a test loads it).
 
 ```sh
 just up / just down       # PostgreSQL 17 + Metabase (docker compose)

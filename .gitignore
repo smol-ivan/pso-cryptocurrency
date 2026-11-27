@@ -215,3 +215,6 @@ __marimo__/
 
 /target
 /.direnv/bin
+
+# Local run configuration: copy it from config.example.toml
+/config.toml
