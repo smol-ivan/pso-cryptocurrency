@@ -106,6 +106,16 @@ async fn main() -> Result<()> {
                 "Optimization finished after {} iterations with fitness {:?}",
                 result.iterations_run, result.best.eval.fitness
             );
+            let eval = &result.best.eval;
+            println!("  expected return: {:?} (per period)", eval.expected_return);
+            println!("  risk:            {:?}", eval.risk);
+            println!("  shortfall:       {:?}", eval.shortfall);
+            println!("  penalty:         {:?}", eval.penalty);
+            println!("  feasible:        {}", eval.feasible);
+            println!("  weights:");
+            for (asset, weight) in dataset.assets.iter().zip(result.best.weights.iter()) {
+                println!("    {asset:<10} {weight:.6}");
+            }
         }
     };
 

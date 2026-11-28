@@ -26,7 +26,7 @@ pub enum Commands {
     /// Ejecutar la optimización PSO completa
     OptimizeSingleTest {
         /// Sobrescribir el target_return definido en el config (opcional)
-        #[arg(short, long)]
+        #[arg(short, long, allow_negative_numbers = true)]
         target_return: Option<f64>,
 
         /// Sobrescribir la semilla definida en el config (opcional)
