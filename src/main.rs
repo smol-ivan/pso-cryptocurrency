@@ -84,7 +84,7 @@ async fn main() -> Result<()> {
             let seed = settings.pso.seed;
             let rng = StdRng::seed_from_u64(seed);
 
-            let mut recorder = MemoryRecorder::new(true);
+            let mut recorder = MemoryRecorder::new(settings.recording.particles);
 
             let mut pso = Pso::new(
                 settings.pso.fitness.build(),

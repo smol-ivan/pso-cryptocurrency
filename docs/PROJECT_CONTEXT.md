@@ -104,11 +104,26 @@ extension points for new variants. Each one also exposes `name()` and
 - `market_prices(symbol, timestamp, open, high, low, close, adjclose, volume)`.
 - `experiments`: an immutable snapshot of tickers (in weight order), date range,
   dataset statistics, effective config (JSONB), and `algorithm_version`.
-- `runs`: one per (experiment, seed, target return); status
-  `running|completed|failed`; final result.
+- `runs`: one per (experiment, target return, seed), enforced by a unique
+  constraint; status `running|completed|failed`; final result;
+  `particles_recorded` says whether particle rows were stored.
 - `run_iterations`: global-best and swarm statistics per iteration.
 - `run_particle_iterations`: the state of each particle per iteration.
+  Only for some runs (see "Recording policy" below).
 - View `run_particle_weights`: weights expanded with ticker names.
+
+### Recording policy
+
+- `run_iterations` (global best, fitness distribution, diversity, velocity) is
+  stored for **every** run. It is what the statistical comparisons use.
+- `run_particle_iterations` is large: `iterations × swarm_size` rows per run
+  (about 12 million rows, several GB, for 2 400 runs of 100 × 50). It is only
+  illustrative (swarm animations, trajectories), so experiments store it only
+  for a few representative runs: the first seed of each (configuration,
+  target). Controlled by `[recording] particles` in the config.
+- Insert rows in batches (sqlx `QueryBuilder::push_values`, ~1 000 rows per
+  statement) inside one transaction per run. `UNNEST` does not work here:
+  Postgres flattens arrays of arrays, and positions are arrays.
 
 ## Tooling
 

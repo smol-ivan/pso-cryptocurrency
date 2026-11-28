@@ -3,7 +3,7 @@ mod support;
 use std::collections::HashMap;
 
 use config::Environment;
-use pso_cryptocurrency::config::Settings;
+use pso_cryptocurrency::config::{RecordingConfig, Settings};
 use pso_cryptocurrency::optimizer::pso::{
     FitnessConfig, InertiaParams, RiskConfig, VelocityConfig,
 };
@@ -30,6 +30,7 @@ fn deserializes_full_configuration() {
     assert_eq!(settings.dataset.periods_per_year, 365.0);
     assert_eq!(settings.pso.swarm_size, 45);
     assert_eq!(settings.pso.fitness.penalty, 75.0);
+    assert!(!settings.recording.particles);
     assert_eq!(settings.pso.fitness.risk, RiskConfig::Variance);
     assert_eq!(
         settings.pso.velocity,
@@ -49,6 +50,8 @@ fn uses_defaults_for_minimal_configuration() {
     assert_eq!(settings.database.max_connections, 2);
     assert_eq!(settings.pso.fitness, FitnessConfig::default());
     assert_eq!(settings.pso.velocity, VelocityConfig::default());
+    assert_eq!(settings.recording, RecordingConfig::default());
+    assert!(settings.recording.particles);
 }
 
 /// Tagged enums reject unsupported component kinds instead of silently falling back.
@@ -126,6 +129,7 @@ fn cli_overrides_are_reflected_in_effective_json() {
 
     assert_eq!(json["single_test"]["target_return"], 0.25);
     assert_eq!(json["pso"]["seed"], 123);
+    assert_eq!(json["recording"]["particles"], true);
 }
 
 /// Every validation rule has a focused invalid mutation.

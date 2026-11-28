@@ -15,8 +15,8 @@ async fn insert_experiment(pool: &PgPool) -> Result<i64, sqlx::Error> {
 async fn insert_run(pool: &PgPool, experiment_id: i64, status: &str) -> Result<i64, sqlx::Error> {
     sqlx::query(
         "INSERT INTO runs
-            (experiment_id, seed, target_return, status, finished_at, iterations_requested)
-         VALUES ($1, 42, 0.01, $2, now(), 1)
+            (experiment_id, seed, target_return, status, finished_at, iterations_requested, particles_recorded)
+         VALUES ($1, 42, 0.01, $2, now(), 1, true)
          RETURNING id",
     )
     .bind(experiment_id)
@@ -33,10 +33,10 @@ async fn rejects_non_finite_completed_results(pool: PgPool) -> Result<(), sqlx::
     for value in [f64::INFINITY, f64::NAN] {
         let result = sqlx::query(
             "INSERT INTO runs
-                (experiment_id, seed, target_return, status, finished_at, iterations_requested,
+                (experiment_id, seed, target_return, status, finished_at, iterations_requested, particles_recorded,
                  final_fitness, final_expected_return, final_risk, final_penalty, final_shortfall,
                  final_feasible, final_weights)
-             VALUES ($1, 42, 0.01, 'completed', now(), 1, $2, 0.0, 0.0, 0.0, 0.0, true, ARRAY[1.0]::double precision[])",
+             VALUES ($1, 42, 0.01, 'completed', now(), 1, true, $2, 0.0, 0.0, 0.0, 0.0, true, ARRAY[1.0]::double precision[])",
         )
         .bind(experiment_id)
         .bind(value)
@@ -53,8 +53,8 @@ async fn rejects_failed_run_without_error(pool: PgPool) -> Result<(), sqlx::Erro
     let experiment_id = insert_experiment(&pool).await?;
     let result = sqlx::query(
         "INSERT INTO runs
-            (experiment_id, seed, target_return, status, finished_at, iterations_requested)
-         VALUES ($1, 42, 0.01, 'failed', now(), 1)",
+            (experiment_id, seed, target_return, status, finished_at, iterations_requested, particles_recorded)
+         VALUES ($1, 42, 0.01, 'failed', now(), 1, true)",
     )
     .bind(experiment_id)
     .execute(&pool)
@@ -155,5 +155,61 @@ async fn results_migration_reverts_and_reapplies(pool: PgPool) -> Result<(), sql
         sqlx::query(statement).execute(&pool).await?;
     }
     migrator.run(&pool).await?;
+    Ok(())
+}
+
+/// Inserts a `running` run with the given seed and target.
+async fn insert_run_with(
+    pool: &PgPool,
+    experiment_id: i64,
+    seed: i64,
+    target_return: f64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO runs
+            (experiment_id, seed, target_return, iterations_requested, particles_recorded)
+         VALUES ($1, $2, $3, 1, false)",
+    )
+    .bind(experiment_id)
+    .bind(seed)
+    .bind(target_return)
+    .execute(pool)
+    .await
+    .map(|_| ())
+}
+
+/// A re-run or resumed sweep cannot store the same (target, seed) twice
+/// in one experiment; other seeds, targets, or experiments are fine.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore]
+async fn rejects_duplicate_target_and_seed_in_an_experiment(
+    pool: PgPool,
+) -> Result<(), sqlx::Error> {
+    let experiment_id = insert_experiment(&pool).await?;
+    let other_experiment_id = insert_experiment(&pool).await?;
+
+    insert_run_with(&pool, experiment_id, 1, 0.01).await?;
+    insert_run_with(&pool, experiment_id, 2, 0.01).await?;
+    insert_run_with(&pool, experiment_id, 1, 0.02).await?;
+    insert_run_with(&pool, other_experiment_id, 1, 0.01).await?;
+
+    let duplicate = insert_run_with(&pool, experiment_id, 1, 0.01).await;
+    assert!(duplicate.is_err());
+    Ok(())
+}
+
+/// The writer must state whether particles were recorded; there is no default.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore]
+async fn requires_explicit_particles_recorded(pool: PgPool) -> Result<(), sqlx::Error> {
+    let experiment_id = insert_experiment(&pool).await?;
+    let result = sqlx::query(
+        "INSERT INTO runs (experiment_id, seed, target_return, iterations_requested)
+         VALUES ($1, 42, 0.01, 1)",
+    )
+    .bind(experiment_id)
+    .execute(&pool)
+    .await;
+    assert!(result.is_err());
     Ok(())
 }

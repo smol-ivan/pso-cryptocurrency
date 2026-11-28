@@ -9,8 +9,8 @@ starting the next one.
 - The PSO accepts a `RunRecorder`.
 - `MemoryRecorder` stores one record per iteration and, optionally, one record
   per particle per iteration.
-- `RunResult` contains the best particle, iteration count, evaluation count,
-  duration, and stop reason.
+- `RunResult` contains the best solution (`BestSolution { weights, eval }`),
+  iteration count, evaluation count, duration, and stop reason.
 - `optimize-single-test` runs one optimization and prints a small result.
 - Nothing from the recorder or `RunResult` is stored in PostgreSQL yet.
 
@@ -95,7 +95,8 @@ one CLI execution
 → one run ID
 → one final run row
 → N iteration rows
-→ N × swarm_size particle rows
+→ N × swarm_size particle rows (only when [recording] particles = true;
+  runs.particles_recorded says which)
 ```
 
 ## Phase 3: Inspect and validate persisted data
@@ -105,7 +106,8 @@ Goal: prove that database data matches the in-memory run.
 - [ ] Retrieve a run by ID.
 - [ ] Compare its final result with the values printed by the CLI.
 - [ ] Confirm iteration indexes start at zero and are consecutive.
-- [ ] Confirm every iteration has the expected number of particle rows.
+- [ ] Confirm every iteration has the expected number of particle rows
+      (zero when `particles_recorded` is false).
 - [ ] Confirm the final global best is represented in the run result.
 - [ ] Confirm a run can be inspected after restarting the program.
 - [ ] Add focused tests for repository inserts and run completion.
@@ -162,6 +164,8 @@ For the first frontier version:
 After that works:
 
 - Add a configurable number of seeds per target point.
+- Record particles only for the first seed of each target (see "Recording
+  policy" in `docs/PROJECT_CONTEXT.md`).
 - Keep every run.
 - Select the best feasible run for each target point, usually the lowest-risk
   result.

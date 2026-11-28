@@ -13,9 +13,9 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 > insert a run and its records, and connect them to `MemoryRecorder` +
 > `RunResult`. Details are in `EXPERIMENT-ROADMAP.md`, Phase 2.
 >
-> Before starting, read `docs/REVIEW-2026-11-26.md`, section A: items 1–5
-> (empty-dataset panic, persist `best_position`, particle-row volume, unique
-> runs, `.dirty` flag) touch the persistence work directly.
+> Review section A is done (`docs/REVIEW-2026-11-26.md`). For M2: write
+> `final_weights` from `RunResult.best.weights`, always set
+> `runs.particles_recorded`, and insert particle rows in batches.
 
 ## Milestones
 
@@ -45,6 +45,7 @@ Follows `EXPERIMENT-ROADMAP.md`, Phases 4–6.
 - [ ] Experiment runner: one experiment → many runs (targets × seeds)
 - [ ] Target-return sweep between the dataset bounds
 - [ ] Multiple seeds per target
+- [ ] Record particles only for the first seed of each (configuration, target)
 - [ ] Derived `frontier_points` (best feasible run per target)
 
 ### M4: Algorithm variants 💤
@@ -112,6 +113,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-11-27: Review A3, A4 done: `[recording] particles` option, `runs.particles_recorded`, unique (experiment, target, seed); edited the results migration (run `just reset-db` + `just dev-update`). Section A complete; next: section B (methodology) or start M2.
 - 2026-11-26: Review A1, A2, A5 done: dataset validation (no panic or fake zero fitness on empty data); `RunResult.best` is a `BestSolution { weights, eval }`; `config.toml` untracked (copy from `config.example.toml`). Next: review item A3 (particle-row volume).
 - 2026-11-26: Review break: wrote `docs/REVIEW-2026-11-26.md` (technical, methodological, rustdoc findings). Moved all tests to `tests/`, added determinism + analytic min-variance tests, `just test` / `just test-db`. Code behavior unchanged.
 - 2026-11-26: Rewrote `README.md` for the Rust version.

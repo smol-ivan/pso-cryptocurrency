@@ -60,6 +60,25 @@ pub struct PsoConfig {
     pub velocity: VelocityConfig,
 }
 
+/// What a run stores besides its result. It does not change the optimization.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+#[serde(deny_unknown_fields)]
+pub struct RecordingConfig {
+    /// Record every particle at every iteration (`run_particle_iterations`).
+    ///
+    /// Per-iteration swarm statistics are always recorded. Particle rows are
+    /// large (`iterations × swarm_size` per run), so experiments enable them
+    /// only for a few representative runs.
+    pub particles: bool,
+}
+
+impl Default for RecordingConfig {
+    fn default() -> Self {
+        Self { particles: true }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SingleTestConfig {
@@ -73,6 +92,8 @@ pub struct Settings {
     pub database: DatabaseConfig,
     pub dataset: DatasetConfig,
     pub pso: PsoConfig,
+    #[serde(default)]
+    pub recording: RecordingConfig,
     pub single_test: SingleTestConfig,
 }
 
@@ -199,6 +220,7 @@ impl Settings {
         serde_json::json!({
             "dataset": self.dataset,
             "pso": self.pso,
+            "recording": self.recording,
             "single_test": self.single_test,
         })
     }

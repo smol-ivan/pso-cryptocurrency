@@ -30,6 +30,7 @@ CREATE TABLE runs (
     duration_us BIGINT,
     stop_reason TEXT,
     error_message TEXT,
+    particles_recorded BOOLEAN NOT NULL,
 
     final_fitness DOUBLE PRECISION,
     final_expected_return DOUBLE PRECISION,
@@ -75,12 +76,11 @@ CREATE TABLE runs (
     ),
     CONSTRAINT runs_failed_requires_error CHECK (
         status <> 'failed' OR error_message IS NOT NULL
-    )
+    ),
+    -- One run per (experiment, target, seed). Its index also serves lookups by
+    -- experiment_id and by (experiment_id, target_return).
+    CONSTRAINT runs_unique_target_seed UNIQUE (experiment_id, target_return, seed)
 );
-
-CREATE INDEX runs_experiment_id_idx ON runs (experiment_id);
-CREATE INDEX runs_experiment_target_return_idx
-    ON runs (experiment_id, target_return);
 
 CREATE TABLE run_iterations (
     run_id BIGINT NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
@@ -163,6 +163,7 @@ COMMENT ON COLUMN runs.seed IS 'Unsigned application seed stored as BIGINT; valu
 COMMENT ON COLUMN runs.status IS 'Run lifecycle state: running, completed, or failed.';
 COMMENT ON COLUMN runs.final_weights IS 'Final global-best allocation snapshot taken when the run completed.';
 COMMENT ON COLUMN runs.error_message IS 'Failure detail; required when status is failed.';
+COMMENT ON COLUMN runs.particles_recorded IS 'Whether run_particle_iterations was recorded for this run; false means intentionally not stored, not lost.';
 COMMENT ON TABLE run_iterations IS 'Global-best and swarm statistics snapshot after evaluation and before particles move.';
 COMMENT ON COLUMN run_iterations.gbest_position IS 'Global-best position at this iteration snapshot.';
 COMMENT ON COLUMN run_iterations.fitness_std IS 'Population standard deviation (ddof=0) of finite particle fitness values.';

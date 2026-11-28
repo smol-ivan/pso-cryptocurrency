@@ -67,6 +67,9 @@ c1 = 0.6
 c2 = 1.1
 inertia = 0.7
 
+[recording]
+particles = false
+
 [single_test]
 target_return = 0.01
 "#;

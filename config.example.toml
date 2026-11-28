@@ -30,3 +30,9 @@ inertia = 0.8
 
 [single_test]
 target_return = 0.01
+
+[recording]
+# Store every particle at every iteration (run_particle_iterations).
+# Per-iteration swarm statistics are always stored. Particle rows are large
+# (iterations × swarm_size per run): keep this for a few representative runs.
+particles = true
