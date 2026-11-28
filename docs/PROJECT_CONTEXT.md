@@ -69,7 +69,8 @@ Changing any of these changes results. Record each change here and in
 | Stopping | Fixed number of iterations (`StopReason::MaxIterations`) |
 | Topology | Global best only |
 | Target sweep (planned, M3) | From the minimum-risk portfolio's return to the largest asset mean, N equidistant points including both ends. The lower bound is **not** the smallest asset mean: below the return of the global minimum-variance portfolio (GMV), the constraint does not bind and every target returns the GMV. The lower bound comes from one PSO run with a non-binding target (penalty inactive), computed **once per experiment** (first seed) so every seed shares the same target grid; that run is the first frontier point. With another risk measure (M4), the minimum-risk portfolio changes, so the lower bound is computed per risk measure. |
-| Annualization | `periods_per_year` in config (365 for crypto, ~252 for stocks); used by `DatasetStats` |
+| Units | Everything the optimizer uses is **per period** (daily for daily data): returns, expected return, risk, `target_return`, shortfall. Nothing is annualized inside the optimizer. |
+| Annualization (presentation only) | **Arithmetic** convention with P = `periods_per_year` (365 for crypto, ~252 for stocks): return × P, variance × P, volatility × √P. The compound form (1 + r̄)^P − 1 is not used (it overstates growth for volatile returns and distorts the frontier). Implemented in `domain::annualization`; used by the CLI; Quarto and Metabase must use the same formulas. |
 
 Known open issues in the formulation:
 

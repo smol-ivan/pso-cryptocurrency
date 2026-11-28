@@ -82,6 +82,10 @@ impl Default for RecordingConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SingleTestConfig {
+    /// Minimum expected portfolio return, **per period** (same units as the
+    /// dataset returns; daily for daily data). Not annualized: `0.01` means
+    /// 1 % per day, about 365 % per year with the arithmetic convention
+    /// (see [`crate::domain::annualization`]).
     pub target_return: f64,
 }
 

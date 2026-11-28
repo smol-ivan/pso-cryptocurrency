@@ -1,3 +1,4 @@
+pub mod annualization;
 pub mod asset;
 pub mod evaluation;
 pub mod stats;

@@ -94,7 +94,8 @@ pub struct Pso {
     /// Rows represent observations and columns represent assets.
     returns: Array2<f64>,
 
-    /// Minimum expected portfolio return required by the fitness function.
+    /// Minimum expected portfolio return required by the fitness function,
+    /// per period (not annualized).
     target_return: f64,
 
     /// Number of iteratios given to the optimization
@@ -115,7 +116,8 @@ impl Pso {
     /// * `swarm_size` - Number of particles in the swarm.
     /// * `returns` - Historical asset returns, with observations as rows
     ///   and assets as columns.
-    /// * `target_return` - Minimum expected portfolio return.
+    /// * `target_return` - Minimum expected portfolio return, per period (same
+    ///   units as `returns`, not annualized).
     /// * `iterations` - Number of iterations for the optimization.
     /// * `seed` - Seed value for deterministic pseudo-random number generation.
     pub fn new(

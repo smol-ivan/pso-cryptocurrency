@@ -29,6 +29,10 @@ c2 = 0.9
 inertia = 0.8
 
 [single_test]
+# Minimum expected return PER PERIOD, in the same units as the returns (daily
+# for daily data). It is NOT annualized: 0.01 = 1 % per day, about 365 % per
+# year (arithmetic convention: annual = per_period × periods_per_year).
+# `just dev-bound` prints the feasible range, also annualized.
 target_return = 0.01
 
 [recording]

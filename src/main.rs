@@ -4,9 +4,10 @@ use ndarray_rand::rand::rngs::StdRng;
 
 use pso_cryptocurrency::build_info::algorithm_version;
 use pso_cryptocurrency::config::Settings;
+use pso_cryptocurrency::domain::annualization::{annualized_return, annualized_volatility};
 use pso_cryptocurrency::market_data::repository::save_assets;
 use pso_cryptocurrency::market_data::{dataset::build, provider::download};
-use pso_cryptocurrency::optimizer::pso::{MemoryRecorder, Pso};
+use pso_cryptocurrency::optimizer::pso::{MemoryRecorder, Pso, RiskConfig};
 
 use anyhow::{Context, Result};
 use sqlx::postgres::PgPoolOptions;
@@ -59,9 +60,10 @@ async fn main() -> Result<()> {
             )
             .await?;
             let bounds = dataset.target_return_bounds()?;
-            println!("Target return bounds (per period)");
-            println!("MIN: {:?}", bounds.min);
-            println!("MAX: {:?}", bounds.max);
+            let periods = settings.dataset.periods_per_year;
+            println!("Target return bounds (per period, like target_return)");
+            println!("MIN: {}", describe_return(bounds.min, periods));
+            println!("MAX: {}", describe_return(bounds.max, periods));
         }
 
         Commands::OptimizeSingleTest {
@@ -97,9 +99,11 @@ async fn main() -> Result<()> {
                 rng,
             );
 
+            let periods = settings.dataset.periods_per_year;
             println!(
-                "Starting PSO optimization with target return: {:?}, seed: {}",
-                target_return, seed
+                "Starting PSO optimization with target return: {}, seed: {}",
+                describe_return(target_return, periods),
+                seed
             );
             let result = pso.optimization(&mut recorder)?;
             println!(
@@ -107,8 +111,17 @@ async fn main() -> Result<()> {
                 result.iterations_run, result.best.eval.fitness
             );
             let eval = &result.best.eval;
-            println!("  expected return: {:?} (per period)", eval.expected_return);
-            println!("  risk:            {:?}", eval.risk);
+            println!(
+                "  expected return: {}",
+                describe_return(eval.expected_return, periods)
+            );
+            match settings.pso.fitness.risk {
+                RiskConfig::Variance => println!(
+                    "  risk (variance): {:?} per period (≈ {:.1} % annualized volatility)",
+                    eval.risk,
+                    100.0 * annualized_volatility(eval.risk, periods)
+                ),
+            }
             println!("  shortfall:       {:?}", eval.shortfall);
             println!("  penalty:         {:?}", eval.penalty);
             println!("  feasible:        {}", eval.feasible);
@@ -120,4 +133,13 @@ async fn main() -> Result<()> {
     };
 
     Ok(())
+}
+
+/// Formats a per-period return together with its arithmetic annualization
+/// (see [`pso_cryptocurrency::domain::annualization`]).
+fn describe_return(per_period: f64, periods_per_year: f64) -> String {
+    format!(
+        "{per_period:.6} per period (≈ {:.1} % annualized)",
+        100.0 * annualized_return(per_period, periods_per_year)
+    )
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Convención documentada: todo el optimizador trabaja por periodo (diario); para presentar se anualiza con la convención aritmética (retorno × P, varianza × P, volatilidad × √P). Nuevo módulo `domain::annualization`; el CLI muestra los valores anualizados.
+- **afecta resultados: no** (solo presentación)
+
 - Decisión: λ = 50 se mantiene para varianza, ahora justificado (penalización lineal exacta: basta λ mayor que la pendiente de la frontera; con los datos actuales la pendiente es ≈ 0.033 y λ ∈ {5, 50, 500} da soluciones idénticas). Se define un procedimiento de verificación por medida de riesgo y dataset.
 - **afecta resultados: no** (λ no cambia)
 
