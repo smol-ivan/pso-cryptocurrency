@@ -1,7 +1,7 @@
 use anyhow::{Result, ensure};
 use ndarray::{Array1, Array2};
 use ndarray_rand::RandomExt;
-use ndarray_rand::rand_distr::Uniform;
+use ndarray_rand::rand_distr::Exp1;
 use std::time::{Duration, Instant};
 
 use ndarray_rand::rand::rngs::StdRng;
@@ -206,8 +206,16 @@ impl Pso {
 
     /// Initializes the particle swarm.
     ///
-    /// Each particle receives a random position in the search space
-    /// and an initial velocity vector filled with zeros.
+    /// Each particle receives a position drawn **uniformly over the simplex**
+    /// (the set of long-only, fully invested portfolios), that is, from a
+    /// Dirichlet(1, …, 1) distribution, and a zero velocity:
+    ///
+    /// $$e_i \sim \operatorname{Exp}(1), \qquad w_i = \frac{e_i}{\sum_j e_j}$$
+    ///
+    /// Every feasible portfolio is equally likely as a starting point
+    /// (project decision, 2026-11-28). Normalizing uniform $U(0,1)$ draws
+    /// instead would bias the swarm toward equal weights $1/n$, more strongly
+    /// as the number of assets grows.
     ///
     /// # Returns
     ///
@@ -217,8 +225,8 @@ impl Pso {
         let rng = &mut self.rng;
         (0..self.swarm_size)
             .map(|_| {
-                let mut position: Weights =
-                    Array1::<f64>::random_using(dimensions, Uniform::new(0., 1.).unwrap(), rng);
+                let mut position: Weights = Array1::<f64>::random_using(dimensions, Exp1, rng);
+                // Normalizes to Σw = 1 (the draws are already positive).
                 self.velocity_model.repair_position(&mut position);
                 let velocity: Momentums = Array1::<f64>::zeros(dimensions);
 

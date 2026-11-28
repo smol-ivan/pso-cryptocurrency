@@ -135,3 +135,51 @@ fn best_solution_weights_match_its_evaluation() {
 
     assert_eq!(reevaluated, result.best.eval);
 }
+
+/// Initial positions are uniform over the simplex (Dirichlet(1)).
+///
+/// For Dirichlet(1) in $n$ dimensions, each weight has mean $1/n$ and the
+/// largest weight has mean $H_n / n$ ($H_n$ = harmonic number): about 0.180
+/// for $n = 20$. Normalized $U(0,1)$ draws give about 0.097 instead, so this
+/// test fails if the initialization is biased toward equal weights again.
+#[test]
+fn initial_positions_are_uniform_over_the_simplex() {
+    let n = 20;
+    let swarm_size = 1500;
+    let mut pso = Pso::new(
+        FitnessConfig::default().build(),
+        VelocityConfig::default().build(),
+        n,
+        swarm_size,
+        Array2::zeros((3, n)),
+        0.0,
+        1,
+        StdRng::seed_from_u64(5),
+    );
+    let mut recorder = MemoryRecorder::new(true);
+    pso.optimization(&mut recorder).unwrap();
+
+    // Iteration 0 snapshots are taken before any movement: initial positions.
+    let initial: Vec<&Vec<f64>> = recorder.particles.iter().map(|p| &p.position).collect();
+    assert_eq!(initial.len(), swarm_size);
+
+    let mean_max = initial
+        .iter()
+        .map(|w| w.iter().copied().fold(0.0, f64::max))
+        .sum::<f64>()
+        / swarm_size as f64;
+    let harmonic: f64 = (1..=n).map(|k| 1.0 / k as f64).sum();
+    assert!(
+        (mean_max - harmonic / n as f64).abs() < 0.005,
+        "mean largest weight {mean_max}, expected {}",
+        harmonic / n as f64
+    );
+
+    for asset in 0..n {
+        let mean = initial.iter().map(|w| w[asset]).sum::<f64>() / swarm_size as f64;
+        assert!(
+            (mean - 1.0 / n as f64).abs() < 0.005,
+            "asset {asset}: {mean}"
+        );
+    }
+}

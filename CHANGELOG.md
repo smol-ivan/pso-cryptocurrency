@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Cambio: la inicialización pasa de pesos U(0,1) normalizados (sesgados hacia 1/n) a Dirichlet(1), uniforme sobre el simplex. Con los datos actuales (AAPL/NVDA) la solución es la misma; el fitness cambia en el noveno dígito.
+- **afecta resultados: sí** (cambia el punto de partida de todas las corridas)
+
 - Decisión documentada: la reparación (recorte + normalización) solo modifica la posición; la velocidad guardada es el paso que la partícula intentó dar. Las normas de velocidad registradas miden pasos intentados, no movimiento real.
 - **afecta resultados: no** (se mantiene el comportamiento actual)
 

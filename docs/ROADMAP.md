@@ -63,6 +63,7 @@ Goal: two options for each factor.
 
 ### M6: Experimental design and execution 💤
 - [ ] Fix the design: configurations × targets × seeds (see the proposal below)
+- [ ] Check the iteration budget on the real data: convergence curves must flatten before the last iteration (review item 13b)
 - [ ] Choose the comparison metrics
 - [ ] Run all experiments and store everything
 
@@ -116,7 +117,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
-- 2026-11-28: Review B6, B7 decided: sweep from μ_GMV (not min asset mean); λ = 50 kept with a verification procedure. CLI: negative `-t`, full best-solution output. B8: units are per period, arithmetic annualization convention (`domain::annualization`), CLI shows annualized values. Logged the dataset-gaps concern (review item 12). B9: keep velocity as the intended step (documented; repair alters ~100 % of steps, velocity ≈ 25 % off actual movement). Next: review B10 (initialization).
+- 2026-11-28: Review B6, B7 decided: sweep from μ_GMV (not min asset mean); λ = 50 kept with a verification procedure. CLI: negative `-t`, full best-solution output. B8: units are per period, arithmetic annualization convention (`domain::annualization`), CLI shows annualized values. Logged the dataset-gaps concern (review item 12). B9: keep velocity as the intended step (documented; repair alters ~100 % of steps, velocity ≈ 25 % off actual movement). B10: initialization switched to Dirichlet(1) (affects results; tested). Logged iteration-budget concern (13b). Next: review B11 (PSO parameters).
 - 2026-11-27: Review A3, A4 done: `[recording] particles` option, `runs.particles_recorded`, unique (experiment, target, seed); edited the results migration (run `just reset-db` + `just dev-update`). Section A complete; next: section B (methodology) or start M2.
 - 2026-11-26: Review A1, A2, A5 done: dataset validation (no panic or fake zero fitness on empty data); `RunResult.best` is a `BestSolution { weights, eval }`; `config.toml` untracked (copy from `config.example.toml`). Next: review item A3 (particle-row volume).
 - 2026-11-26: Review break: wrote `docs/REVIEW-2026-11-26.md` (technical, methodological, rustdoc findings). Moved all tests to `tests/`, added determinism + analytic min-variance tests, `just test` / `just test-db`. Code behavior unchanged.
