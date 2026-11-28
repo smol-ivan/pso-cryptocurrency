@@ -52,6 +52,7 @@ Follows `EXPERIMENT-ROADMAP.md`, Phases 4–6.
 Goal: two options for each factor.
 - [ ] Second risk measure (candidates: CVaR, semivariance)
 - [ ] Second velocity model (candidate: constriction factor)
+- [ ] Before adding it: move `repair_position` out of `VelocityModel` so every model shares the same repair (review item 21)
 - [ ] Decide: include topology (global vs ring) or not
 - [ ] Optional: a convergence-based stopping criterion
 
@@ -107,6 +108,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 - Which second risk measure and which second velocity model?
 - Include topology or not?
 - Python or R for the Quarto analysis?
+- Velocity after repair: keep the intended step (decided), or try projecting v to sum 0 before moving? Possible question for the advisor; decide before generating real data.
 - ~~How to choose the penalty `λ`?~~ Decided 2026-11-28: see "Penalty λ" in `PROJECT_CONTEXT.md`.
 - Should there be a non-PSO reference (equal weights, analytic minimum variance)?
 
@@ -114,7 +116,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
-- 2026-11-28: Review B6, B7 decided: sweep from μ_GMV (not min asset mean); λ = 50 kept with a verification procedure. CLI: negative `-t`, full best-solution output. B8: units are per period, arithmetic annualization convention (`domain::annualization`), CLI shows annualized values. Logged the dataset-gaps concern (review item 12). Next: review B9.
+- 2026-11-28: Review B6, B7 decided: sweep from μ_GMV (not min asset mean); λ = 50 kept with a verification procedure. CLI: negative `-t`, full best-solution output. B8: units are per period, arithmetic annualization convention (`domain::annualization`), CLI shows annualized values. Logged the dataset-gaps concern (review item 12). B9: keep velocity as the intended step (documented; repair alters ~100 % of steps, velocity ≈ 25 % off actual movement). Next: review B10 (initialization).
 - 2026-11-27: Review A3, A4 done: `[recording] particles` option, `runs.particles_recorded`, unique (experiment, target, seed); edited the results migration (run `just reset-db` + `just dev-update`). Section A complete; next: section B (methodology) or start M2.
 - 2026-11-26: Review A1, A2, A5 done: dataset validation (no panic or fake zero fitness on empty data); `RunResult.best` is a `BestSolution { weights, eval }`; `config.toml` untracked (copy from `config.example.toml`). Next: review item A3 (particle-row volume).
 - 2026-11-26: Review break: wrote `docs/REVIEW-2026-11-26.md` (technical, methodological, rustdoc findings). Moved all tests to `tests/`, added determinism + analytic min-variance tests, `just test` / `just test-db`. Code behavior unchanged.

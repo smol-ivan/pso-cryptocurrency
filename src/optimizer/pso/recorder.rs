@@ -137,7 +137,13 @@ pub struct IterationRecord {
     pub position_std_per_dim: Vec<f64>,
 
     // Velocity
+    /// Mean Euclidean norm of the particle velocities. Velocities are the
+    /// steps the particles **intended** to take, before repair (see
+    /// [`InertiaM::update`](super::InertiaM)), so this overstates actual
+    /// movement; use the diversity fields or position differences for that.
     pub velocity_norm_mean: f64,
+    /// Maximum Euclidean norm of the particle velocities (intended steps,
+    /// see `velocity_norm_mean`).
     pub velocity_norm_max: f64,
 
     // Counts
@@ -154,6 +160,8 @@ pub struct ParticleRecord {
     pub iter: usize,
     pub particle_id: usize,
     pub position: Vec<f64>,
+    /// Velocity that produced `position`: the intended step, before repair.
+    /// The actual step is `position` minus the previous iteration's position.
     pub velocity: Vec<f64>,
     pub fitness: f64,
     pub expected_return: f64,

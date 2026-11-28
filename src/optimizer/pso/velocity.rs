@@ -84,9 +84,27 @@ impl InertiaM {
 impl VelocityModel for InertiaM {
     /// Updates a particle's velocity and position using the inertia-based model.
     ///
-    /// Random acceleration vectors are generated for the cognitive and social
-    /// components. The resulting velocity is added to the current position,
-    /// which is subsequently repaired to satisfy the portfolio weight constraints.
+    /// With $r_1, r_2 \sim U(0,1)^n$ drawn per dimension and $\odot$ the
+    /// element-wise product:
+    ///
+    /// $$v \leftarrow \omega\, v + c_1\, r_1 \odot (p_{best} - x) + c_2\, r_2 \odot (g_{best} - x)$$
+    ///
+    /// $$x \leftarrow \operatorname{repair}(x + v)$$
+    ///
+    /// where $p_{best}$ is the particle's best position and $g_{best}$ is the
+    /// global best's best position.
+    ///
+    /// # Velocity after repair
+    ///
+    /// The stored velocity is the step the particle **intended** to take, $v$,
+    /// not the actual displacement $\operatorname{repair}(x + v) - x$: repair
+    /// does not modify the velocity (project decision, 2026-11-28).
+    ///
+    /// Normalization changes almost every step, because
+    /// $r_1 \odot (p_{best} - x)$ no longer sums to zero. In a 10-asset test,
+    /// the stored velocity differed from the actual displacement by about 25 %.
+    /// Velocity norms therefore measure intended steps; use differences of
+    /// consecutive positions to measure actual movement.
     ///
     /// # Arguments
     ///
@@ -112,7 +130,7 @@ impl VelocityModel for InertiaM {
         particle.velocity = inertia_cmp + personal_cmp + social_cmp;
         particle.position += &particle.velocity;
 
-        //TODO: normalizar posiciones por reestriccion de pesos ponderados = 1
+        // Only the position is repaired; the velocity keeps the intended step.
         self.repair_position(&mut particle.position);
     }
 
@@ -123,6 +141,8 @@ impl VelocityModel for InertiaM {
     ///
     /// If all weights are zero after clipping, a uniform allocation
     /// is assigned across all dimensions.
+    ///
+    /// The particle's velocity is **not** changed (see [`InertiaM::update`]).
     ///
     /// # Arguments
     ///

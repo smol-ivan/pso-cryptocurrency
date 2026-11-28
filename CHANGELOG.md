@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Decisión documentada: la reparación (recorte + normalización) solo modifica la posición; la velocidad guardada es el paso que la partícula intentó dar. Las normas de velocidad registradas miden pasos intentados, no movimiento real.
+- **afecta resultados: no** (se mantiene el comportamiento actual)
+
 - Convención documentada: todo el optimizador trabaja por periodo (diario); para presentar se anualiza con la convención aritmética (retorno × P, varianza × P, volatilidad × √P). Nuevo módulo `domain::annualization`; el CLI muestra los valores anualizados.
 - **afecta resultados: no** (solo presentación)
 
