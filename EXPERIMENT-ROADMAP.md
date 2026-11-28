@@ -155,8 +155,14 @@ Goal: generate candidate solutions across the expected-return range.
 
 For the first frontier version:
 
-- Calculate minimum and maximum target returns.
-- Generate a fixed number of target-return points between those bounds.
+- Lower bound: run PSO once with a non-binding target (first seed); its
+  expected return is the return of the minimum-risk portfolio (GMV for
+  variance). Do **not** use the smallest asset mean: every target below the GMV
+  return gives the same GMV portfolio. Keep that run as the first frontier point.
+- Upper bound: the largest asset mean (only reachable with 100 % in that
+  asset, a useful stress test for the penalty λ).
+- Generate a fixed number of equidistant target points between those bounds,
+  computed once per experiment so all seeds share the same grid.
 - Run one seed per point first.
 - Persist every run under the same experiment.
 - Review the results before adding multiple seeds.

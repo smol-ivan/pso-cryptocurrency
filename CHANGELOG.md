@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Decisión: λ = 50 se mantiene para varianza, ahora justificado (penalización lineal exacta: basta λ mayor que la pendiente de la frontera; con los datos actuales la pendiente es ≈ 0.033 y λ ∈ {5, 50, 500} da soluciones idénticas). Se define un procedimiento de verificación por medida de riesgo y dataset.
+- **afecta resultados: no** (λ no cambia)
+
+- Decisión: el barrido de targets irá desde el retorno del portafolio de mínimo riesgo (GMV, obtenido con una corrida PSO con target no restrictivo, una vez por experimento) hasta la media máxima de los activos. Antes se planeaba desde la media mínima, lo que repetía el GMV para todos los targets por debajo de su retorno. Se aplica al implementar el barrido (M3).
+- **afecta resultados: sí** (define qué targets se corren)
+
 ## 0.2.0
 
 - Estado actual del algoritmo: término social estándar con `best_position`, `Evaluation` con `shortfall`, recorder de iteraciones/partículas y esquema de resultados para experimentos.

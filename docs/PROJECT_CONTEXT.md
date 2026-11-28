@@ -63,15 +63,16 @@ Changing any of these changes results. Record each change here and in
 | Risk (implemented) | Population variance (ddof = 0) of portfolio returns |
 | Fitness | `F(w; τ) = risk(w) + λ · max(0, τ − r̄(w))`, a one-sided penalty (only falling short of the target is penalized) |
 | Feasibility | `shortfall ≤ eps` and finite fitness; defaults `λ = 50`, `eps = 1e-6` |
+| Penalty λ | `λ = 50` for variance. The penalty is linear (exact): any λ above a finite threshold gives the constrained optimum, and that threshold is the frontier slope `d risk / d τ`, largest at the high-return end. Verification for each (risk measure, dataset): (1) λ ≥ 10 × the largest frontier slope, estimated by finite differences between consecutive sweep points; (2) sensitivity check: a few targets with λ/10 and λ × 10 give the same solutions; (3) report the feasibility rate per target. Re-check when the risk measure changes (variance is in return², CVaR in return units) or the dataset changes. Evidence 2026-11-28 (AAPL/NVDA, Jan 2024): slope ≈ 0.033 near the top; λ ∈ {5, 50, 500} gave identical weights and all targets feasible, up to the 100 % NVDA corner. |
 | Constraint handling | Clip negative weights to 0, then normalize; uniform weights if all are 0 |
 | Initialization | Uniform random weights, repaired; zero velocity |
 | Stopping | Fixed number of iterations (`StopReason::MaxIterations`) |
 | Topology | Global best only |
+| Target sweep (planned, M3) | From the minimum-risk portfolio's return to the largest asset mean, N equidistant points including both ends. The lower bound is **not** the smallest asset mean: below the return of the global minimum-variance portfolio (GMV), the constraint does not bind and every target returns the GMV. The lower bound comes from one PSO run with a non-binding target (penalty inactive), computed **once per experiment** (first seed) so every seed shares the same target grid; that run is the first frontier point. With another risk measure (M4), the minimum-risk portfolio changes, so the lower bound is computed per risk measure. |
 | Annualization | `periods_per_year` in config (365 for crypto, ~252 for stocks); used by `DatasetStats` |
 
 Known open issues in the formulation:
 
-- How to choose or scale the penalty `λ` (open question in `ROADMAP.md`).
 - How to handle non-finite fitness during global-best selection
   (TODOs in `pso.rs` and `particle.rs`).
 
