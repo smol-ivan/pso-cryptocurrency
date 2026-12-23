@@ -119,8 +119,9 @@ extension points for new variants. Each one also exposes `name()` and
   dataset statistics, effective config (JSONB), and `algorithm_version`.
   **Planned (M2):** also the return matrix it used, with its timestamps and
   asset order; a hash may be added as an extra check.
-- `runs`: one per (experiment, target return, seed), enforced by a unique
-  constraint (planned, M2: a partial index that ignores failed runs); status `running|completed|failed`; final result;
+- `runs`: at most one running or completed run per (experiment, target return,
+  seed), enforced by the partial unique index `runs_unique_active`; failed runs
+  are kept and do not block a retry. Status `running|completed|failed`; final result;
   `particles_recorded` says whether particle rows were stored.
 - `run_iterations`: global-best and swarm statistics per iteration.
 - `run_particle_iterations`: the state of each particle per iteration.
@@ -129,8 +130,8 @@ extension points for new variants. Each one also exposes `name()` and
 
 ### Run lifecycle
 
-Decided 2026-12-22; to be implemented in M2. A rollback must never erase the
-record of a failed run.
+Decided 2026-12-22. The schema supports it; the Rust code that follows it is
+pending (M2). A rollback must never erase the record of a failed run.
 
 1. Insert the experiment and the run (`running`) and **commit before
    optimizing**.
@@ -144,7 +145,7 @@ If the process is killed or the database goes down, the run stays `running`.
 When a sweep resumes, such runs are marked `failed` (`interrupted`); this is
 only safe with one runner per experiment.
 
-**Retries.** The unique constraint becomes a partial unique index:
+**Retries.** A partial unique index ignores failed runs:
 
 ```sql
 CREATE UNIQUE INDEX runs_unique_active

@@ -213,3 +213,122 @@ async fn requires_explicit_particles_recorded(pool: PgPool) -> Result<(), sqlx::
     assert!(result.is_err());
     Ok(())
 }
+
+/// Inserts a run with a fixed (target, seed) and every column its status needs.
+async fn insert_attempt(
+    pool: &PgPool,
+    experiment_id: i64,
+    status: &str,
+) -> Result<i64, sqlx::Error> {
+    let sql = match status {
+        "running" => {
+            "INSERT INTO runs
+                (experiment_id, seed, target_return, status, iterations_requested, particles_recorded)
+             VALUES ($1, 42, 0.01, 'running', 1, false)
+             RETURNING id"
+        }
+        "failed" => {
+            "INSERT INTO runs
+                (experiment_id, seed, target_return, status, finished_at, iterations_requested, particles_recorded,
+                 error_message)
+             VALUES ($1, 42, 0.01, 'failed', now(), 1, false, 'boom')
+             RETURNING id"
+        }
+        "completed" => {
+            "INSERT INTO runs
+                (experiment_id, seed, target_return, status, finished_at, iterations_requested, particles_recorded,
+                 final_fitness, final_expected_return, final_risk, final_penalty, final_shortfall,
+                 final_feasible, final_weights)
+             VALUES ($1, 42, 0.01, 'completed', now(), 1, false,
+                 0.0, 0.0, 0.0, 0.0, 0.0, true, ARRAY[0.5, 0.5]::double precision[])
+             RETURNING id"
+        }
+        other => panic!("unknown run status {other}"),
+    };
+    sqlx::query(sql)
+        .bind(experiment_id)
+        .fetch_one(pool)
+        .await
+        .map(|row| row.get("id"))
+}
+
+/// Every run of the experiment as (id, status, error_message), oldest first.
+async fn attempts(
+    pool: &PgPool,
+    experiment_id: i64,
+) -> Result<Vec<(i64, String, Option<String>)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, status, error_message FROM runs WHERE experiment_id = $1 ORDER BY id",
+    )
+    .bind(experiment_id)
+    .fetch_all(pool)
+    .await
+}
+
+/// Failed attempts do not block a retry, and each one keeps its own row.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore]
+async fn failed_run_can_be_retried_and_is_kept(pool: PgPool) -> Result<(), sqlx::Error> {
+    let experiment_id = insert_experiment(&pool).await?;
+    let first = insert_attempt(&pool, experiment_id, "failed").await?;
+    let second = insert_attempt(&pool, experiment_id, "failed").await?;
+    let third = insert_attempt(&pool, experiment_id, "completed").await?;
+
+    let boom = Some("boom".to_string());
+    assert_eq!(
+        attempts(&pool, experiment_id).await?,
+        [
+            (first, "failed".to_string(), boom.clone()),
+            (second, "failed".to_string(), boom),
+            (third, "completed".to_string(), None),
+        ]
+    );
+    Ok(())
+}
+
+/// A running or completed run blocks another one with the same target and seed.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore]
+async fn running_or_completed_run_cannot_be_duplicated(pool: PgPool) -> Result<(), sqlx::Error> {
+    for existing in ["running", "completed"] {
+        for duplicate in ["running", "completed"] {
+            let experiment_id = insert_experiment(&pool).await?;
+            insert_attempt(&pool, experiment_id, existing).await?;
+
+            let error = insert_attempt(&pool, experiment_id, duplicate)
+                .await
+                .expect_err("the duplicate must be rejected");
+            assert_eq!(
+                error.as_database_error().and_then(|e| e.constraint()),
+                Some("runs_unique_active"),
+                "{existing} then {duplicate}: {error}"
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Marking a running run as failed frees its (target, seed) for a retry.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore]
+async fn running_run_that_fails_can_be_retried(pool: PgPool) -> Result<(), sqlx::Error> {
+    let experiment_id = insert_experiment(&pool).await?;
+    let first = insert_attempt(&pool, experiment_id, "running").await?;
+    sqlx::query(
+        "UPDATE runs SET status = 'failed', finished_at = now(), error_message = 'interrupted'
+         WHERE id = $1",
+    )
+    .bind(first)
+    .execute(&pool)
+    .await?;
+
+    let second = insert_attempt(&pool, experiment_id, "running").await?;
+    assert_eq!(
+        attempts(&pool, experiment_id).await?,
+        [
+            (first, "failed".to_string(), Some("interrupted".to_string())),
+            (second, "running".to_string(), None),
+        ]
+    );
+    Ok(())
+}

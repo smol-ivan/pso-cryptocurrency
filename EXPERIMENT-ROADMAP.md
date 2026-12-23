@@ -65,7 +65,7 @@ of `experiments.tickers`.
 Implementation order:
 
 1. [x] Define the migration and reversible down migration.
-2. [ ] Migration: replace `runs_unique_target_seed` with the partial unique
+2. [x] Migration: replace `runs_unique_target_seed` with the partial unique
    index `runs_unique_active` (see "Run lifecycle" in
    `docs/PROJECT_CONTEXT.md`). Test: a failed run can be retried; a running or
    completed one cannot be duplicated.

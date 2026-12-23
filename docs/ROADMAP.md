@@ -8,10 +8,10 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 ## Current focus
 
 > **M2: persist one complete run in PostgreSQL.**
-> The results tables exist, but no Rust code writes to them yet. First adjust
-> the migration (partial unique index for retries, stored return matrix) while
-> it can still be edited, then write the repository functions and connect them
-> to `MemoryRecorder` + `RunResult`. Design: "Run lifecycle" in
+> The results tables exist, but no Rust code writes to them yet. The partial
+> unique index for retries is done. Next, add the stored return matrix while
+> the migration can still be edited; then write the repository functions and
+> connect them to `MemoryRecorder` + `RunResult`. Design: "Run lifecycle" in
 > `PROJECT_CONTEXT.md`; steps: `EXPERIMENT-ROADMAP.md`, Phase 2.
 >
 > **Working order (decided 2026-12-22):** M2 → review B11 (PSO parameters) →
@@ -37,7 +37,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 ### M2: Persist a single run 🔄
 Follows `EXPERIMENT-ROADMAP.md`, Phases 2–3.
 - [x] Schema migration for the results tables
-- [ ] Migration: replace `runs_unique_target_seed` with a partial unique index that ignores failed runs, so a failed run can be retried and its record is kept
+- [x] Migration: replace `runs_unique_target_seed` with a partial unique index that ignores failed runs, so a failed run can be retried and its record is kept
 - [ ] Migration: store the return matrix used by each experiment, with its timestamps and asset order (optional: a hash as an extra check)
 - [ ] Repository: create an experiment (with its return matrix) and a run, insert iterations and particles, finalize the run
 - [ ] A failed run keeps its `runs` row: the row is committed before optimizing, and `failed` is written outside the rolled-back transaction
@@ -152,6 +152,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-12-22: M2: `runs_unique_active` replaces the unique constraint on `runs`, so failed runs can be retried and are kept (tested). Next: the stored return matrix.
 - 2026-12-22: Documentation-only session after a break: brought the docs in line with each other and the code. Decided: working order, dataset selection rule, exact reference, CVaR, common target grid, cross-evaluation, run lifecycle and retries (partial unique index), stored return matrix, glossary in Spanish. Reopened review item 5. Next: M2, starting with the partial unique index in the results migration.
 - 2026-11-28: Review B6, B7 decided: sweep from μ_GMV (not min asset mean); λ = 50 kept with a verification procedure. CLI: negative `-t`, full best-solution output. B8: units are per period, arithmetic annualization convention (`domain::annualization`), CLI shows annualized values. Logged the dataset-gaps concern (review item 12). B9: keep velocity as the intended step (documented; repair alters ~100 % of steps, velocity ≈ 25 % off actual movement). B10: initialization switched to Dirichlet(1) (affects results; tested). Logged iteration-budget concern (13b). Next: review B11 (PSO parameters).
 - 2026-11-27: Review A3, A4 done: `[recording] particles` option, `runs.particles_recorded`, unique (experiment, target, seed); edited the results migration (run `just reset-db` + `just dev-update`). Section A complete; next: section B (methodology) or start M2.

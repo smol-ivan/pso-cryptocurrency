@@ -76,11 +76,14 @@ CREATE TABLE runs (
     ),
     CONSTRAINT runs_failed_requires_error CHECK (
         status <> 'failed' OR error_message IS NOT NULL
-    ),
-    -- One run per (experiment, target, seed). Its index also serves lookups by
-    -- experiment_id and by (experiment_id, target_return).
-    CONSTRAINT runs_unique_target_seed UNIQUE (experiment_id, target_return, seed)
+    )
 );
+
+-- At most one running or completed run per (experiment, target, seed).
+-- Failed runs are excluded, so a retry is a new row and the failure is kept.
+CREATE UNIQUE INDEX runs_unique_active
+    ON runs (experiment_id, target_return, seed)
+    WHERE status <> 'failed';
 
 CREATE TABLE run_iterations (
     run_id BIGINT NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
