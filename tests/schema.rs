@@ -141,20 +141,43 @@ async fn view_preserves_ticker_order(pool: PgPool) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
+/// Version of the migration that precedes the results tables (`market_prices`).
+const MARKET_PRICES_MIGRATION: i64 = 20261101191534;
+
+/// Names of every table, view, and index in the public schema, sorted.
+async fn schema_objects(pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT relname::text FROM pg_class
+         WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'v', 'i')
+         ORDER BY relname::text",
+    )
+    .fetch_all(pool)
+    .await
+}
+
+/// Runs the real `.down.sql`, then applies the migration again.
 #[sqlx::test(migrations = "./migrations")]
 #[ignore]
 async fn results_migration_reverts_and_reapplies(pool: PgPool) -> Result<(), sqlx::Error> {
     let migrator = sqlx::migrate!("./migrations");
-    for statement in [
-        "DROP VIEW run_particle_weights",
-        "DROP TABLE run_particle_iterations",
-        "DROP TABLE run_iterations",
-        "DROP TABLE runs",
-        "DROP TABLE experiments",
-    ] {
-        sqlx::query(statement).execute(&pool).await?;
+    let before = schema_objects(&pool).await?;
+    for name in ["experiments", "experiment_returns", "runs_unique_active"] {
+        assert!(before.iter().any(|object| object == name), "missing {name}");
     }
+
+    migrator.undo(&pool, MARKET_PRICES_MIGRATION).await?;
+    assert_eq!(
+        schema_objects(&pool).await?,
+        [
+            "_sqlx_migrations",
+            "_sqlx_migrations_pkey",
+            "market_prices",
+            "market_prices_pkey",
+        ]
+    );
+
     migrator.run(&pool).await?;
+    assert_eq!(schema_objects(&pool).await?, before);
     Ok(())
 }
 
@@ -330,5 +353,110 @@ async fn running_run_that_fails_can_be_retried(pool: PgPool) -> Result<(), sqlx:
             (second, "running".to_string(), None),
         ]
     );
+    Ok(())
+}
+
+/// Stores one row of an experiment's return matrix.
+async fn insert_returns(
+    pool: &PgPool,
+    experiment_id: i64,
+    timestamp: i64,
+    returns: &[Option<f64>],
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO experiment_returns (experiment_id, timestamp, returns) VALUES ($1, $2, $3)",
+    )
+    .bind(experiment_id)
+    .bind(timestamp)
+    .bind(returns)
+    .execute(pool)
+    .await
+    .map(|_| ())
+}
+
+/// The matrix is read back bit by bit, with rows by timestamp and columns in
+/// ticker order.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore]
+async fn returns_are_read_back_identical_and_in_order(pool: PgPool) -> Result<(), sqlx::Error> {
+    let experiment_id = insert_experiment(&pool).await?;
+    // Values that lose bits if they go through text or a narrower type.
+    let expected: [(i64, [f64; 2]); 3] = [
+        (1_704_153_600, [0.1 + 0.2, -1.0 / 3.0]),
+        (1_704_240_000, [f64::MIN_POSITIVE, -0.0]),
+        (1_704_326_400, [1.0 + f64::EPSILON, -1e-17]),
+    ];
+    // Insertion order must not matter.
+    for index in [2, 0, 1] {
+        let (timestamp, row) = expected[index];
+        insert_returns(&pool, experiment_id, timestamp, &row.map(Some)).await?;
+    }
+
+    let stored: Vec<(i64, Vec<f64>)> = sqlx::query_as(
+        "SELECT timestamp, returns FROM experiment_returns
+         WHERE experiment_id = $1 ORDER BY timestamp",
+    )
+    .bind(experiment_id)
+    .fetch_all(&pool)
+    .await?;
+
+    // Compare bits: `==` would accept 0.0 in place of -0.0.
+    let bits = |row: &[f64]| row.iter().map(|value| value.to_bits()).collect::<Vec<_>>();
+    let stored: Vec<_> = stored.iter().map(|(t, row)| (*t, bits(row))).collect();
+    let expected: Vec<_> = expected.iter().map(|(t, row)| (*t, bits(row))).collect();
+    assert_eq!(stored, expected);
+    Ok(())
+}
+
+/// A timestamp appears once per experiment; other experiments can use it too.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore]
+async fn rejects_repeated_timestamp_in_an_experiment(pool: PgPool) -> Result<(), sqlx::Error> {
+    let experiment_id = insert_experiment(&pool).await?;
+    let other_experiment_id = insert_experiment(&pool).await?;
+    let row = [Some(0.01), Some(0.02)];
+    insert_returns(&pool, experiment_id, 1, &row).await?;
+    insert_returns(&pool, experiment_id, 2, &row).await?;
+    insert_returns(&pool, other_experiment_id, 1, &row).await?;
+
+    let error = insert_returns(&pool, experiment_id, 1, &row)
+        .await
+        .expect_err("the repeated timestamp must be rejected");
+    assert_eq!(
+        error.as_database_error().and_then(|e| e.constraint()),
+        Some("experiment_returns_pkey"),
+        "{error}"
+    );
+    Ok(())
+}
+
+/// Empty rows and missing or non-finite returns never reach the database.
+#[sqlx::test(migrations = "./migrations")]
+#[ignore]
+async fn rejects_empty_or_non_finite_returns(pool: PgPool) -> Result<(), sqlx::Error> {
+    let experiment_id = insert_experiment(&pool).await?;
+    let cases: [(&[Option<f64>], &str); 5] = [
+        (&[], "experiment_returns_not_empty"),
+        (&[Some(0.01), None], "experiment_returns_finite"),
+        (&[Some(0.01), Some(f64::NAN)], "experiment_returns_finite"),
+        (
+            &[Some(f64::INFINITY), Some(0.01)],
+            "experiment_returns_finite",
+        ),
+        (
+            &[Some(f64::NEG_INFINITY), Some(0.01)],
+            "experiment_returns_finite",
+        ),
+    ];
+    for (returns, constraint) in cases {
+        let error = insert_returns(&pool, experiment_id, 1, returns)
+            .await
+            .expect_err("invalid returns must be rejected");
+        assert_eq!(
+            error.as_database_error().and_then(|e| e.constraint()),
+            Some(constraint),
+            "{returns:?}: {error}"
+        );
+    }
     Ok(())
 }

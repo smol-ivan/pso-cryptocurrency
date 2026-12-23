@@ -51,6 +51,7 @@ The migration already exists, with the full hierarchy:
 
 ```text
 experiments
+├── experiment_returns
 └── runs
     ├── run_iterations
     └── run_particle_iterations
@@ -69,11 +70,14 @@ Implementation order:
    index `runs_unique_active` (see "Run lifecycle" in
    `docs/PROJECT_CONTEXT.md`). Test: a failed run can be retried; a running or
    completed one cannot be duplicated.
-3. [ ] Migration: store the return matrix of each experiment, with its
-   timestamps and asset order. Suggested shape: one row per timestamp with a
-   `DOUBLE PRECISION[]` in ticker order. Optional: a hash as an extra check.
+3. [x] Migration: store the return matrix of each experiment, with its
+   timestamps and asset order: table `experiment_returns`, one row per
+   timestamp with a `DOUBLE PRECISION[]` in ticker order. Optional: a hash as
+   an extra check.
 4. [ ] Repository: create an experiment (with its return matrix) and a run
-   (`running`), committed before the optimization starts.
+   (`running`), committed before the optimization starts. Save the experiment
+   and its matrix in the same transaction; validate that each array has one
+   value per asset and that the row count matches the dataset observations.
 5. [ ] Repository: in one transaction, insert iteration and particle records in
    batches and mark the run `completed` with its final results.
 6. [ ] Repository: on error, roll back and then mark the run `failed` in a

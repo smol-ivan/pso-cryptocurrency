@@ -16,6 +16,19 @@ CREATE TABLE experiments (
     CONSTRAINT experiments_n_observations_valid CHECK (n_observations > 0)
 );
 
+CREATE TABLE experiment_returns (
+    experiment_id BIGINT NOT NULL REFERENCES experiments (id) ON DELETE CASCADE,
+    timestamp BIGINT NOT NULL,
+    returns DOUBLE PRECISION[] NOT NULL,
+
+    PRIMARY KEY (experiment_id, timestamp),
+    CONSTRAINT experiment_returns_not_empty CHECK (cardinality(returns) > 0),
+    CONSTRAINT experiment_returns_finite CHECK (
+        array_position(returns, NULL) IS NULL
+        AND NOT returns && ARRAY['NaN', 'Infinity', '-Infinity']::double precision[]
+    )
+);
+
 CREATE TABLE runs (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     experiment_id BIGINT NOT NULL REFERENCES experiments (id) ON DELETE CASCADE,
@@ -161,6 +174,9 @@ COMMENT ON COLUMN experiments.tickers IS 'Asset tickers in the same order as dat
 COMMENT ON COLUMN experiments.n_observations IS 'Number of observations in the dataset snapshot; must be positive.';
 COMMENT ON COLUMN experiments.dataset_stats IS 'Dataset statistics snapshot, including population covariance (ddof=0).';
 COMMENT ON COLUMN experiments.config IS 'Effective non-secret configuration used by the experiment.';
+COMMENT ON TABLE experiment_returns IS 'Return matrix used by an experiment: one row per observation.';
+COMMENT ON COLUMN experiment_returns.timestamp IS 'Unix timestamp (seconds) of the observation, as in market_prices.';
+COMMENT ON COLUMN experiment_returns.returns IS 'Simple per-period returns, in the order of experiments.tickers.';
 COMMENT ON TABLE runs IS 'One execution of an experiment.';
 COMMENT ON COLUMN runs.seed IS 'Unsigned application seed stored as BIGINT; values must be <= i64::MAX.';
 COMMENT ON COLUMN runs.status IS 'Run lifecycle state: running, completed, or failed.';

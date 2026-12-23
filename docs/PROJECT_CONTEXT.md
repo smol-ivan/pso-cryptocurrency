@@ -84,7 +84,8 @@ Known open issues in the formulation:
   (TODOs in `pso.rs` and `particle.rs`).
 - PSO parameters have no source yet. Proposed baseline, to be confirmed in
   review item B11: Clerc & Kennedy (`ω = 0.7298, c1 = c2 = 1.49618`).
-- Until M2 stores the return matrix, an experiment cannot be fully recomputed:
+- Until the Rust code fills `experiment_returns` (M2; the table already exists),
+  an experiment cannot be fully recomputed:
   `update-db` overwrites prices, and the stored covariance is enough for
   variance but not for CVaR.
 
@@ -117,8 +118,12 @@ extension points for new variants. Each one also exposes `name()` and
 - `market_prices(symbol, timestamp, open, high, low, close, adjclose, volume)`.
 - `experiments`: an immutable snapshot of tickers (in weight order), date range,
   dataset statistics, effective config (JSONB), and `algorithm_version`.
-  **Planned (M2):** also the return matrix it used, with its timestamps and
-  asset order; a hash may be added as an extra check.
+- `experiment_returns`: the return matrix the experiment used, one row per
+  (experiment, timestamp), with the returns as an array in the order of
+  `experiments.tickers`. `timestamp` is Unix seconds, as in `market_prices`.
+  Empty, `NULL`, and non-finite returns are rejected. The schema cannot check
+  the array length or the number of rows; the repository must (M2). A hash may
+  be added as an extra check.
 - `runs`: at most one running or completed run per (experiment, target return,
   seed), enforced by the partial unique index `runs_unique_active`; failed runs
   are kept and do not block a retry. Status `running|completed|failed`; final result;
@@ -133,8 +138,8 @@ extension points for new variants. Each one also exposes `name()` and
 Decided 2026-12-22. The schema supports it; the Rust code that follows it is
 pending (M2). A rollback must never erase the record of a failed run.
 
-1. Insert the experiment and the run (`running`) and **commit before
-   optimizing**.
+1. Insert the experiment with its return matrix (in the same transaction) and
+   the run (`running`), and **commit before optimizing**.
 2. Run the PSO with no open transaction.
 3. In **one** transaction: insert iterations and particles, and update the run
    to `completed` with its final results.

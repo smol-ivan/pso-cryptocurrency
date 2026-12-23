@@ -83,8 +83,9 @@ CLI: `pso-crypto [--config path] {update-db|target-bounds|optimize-single-test [
   `config.rs` (`kind = "..."`, snake_case). `RunRecorder` (`MemoryRecorder`,
   `NoopRecorder`) captures per-iteration and per-particle snapshots.
 - `build_info.rs`: `algorithm_version()` = `CARGO_PKG_VERSION+githash[.dirty]`.
-- `migrations/`: `market_prices`; `experiments → runs → run_iterations →
-  run_particle_iterations` (schema exists, **no Rust code writes to it yet**).
+- `migrations/`: `market_prices`; `experiments → experiment_returns` (return
+  matrix) and `experiments → runs → run_iterations → run_particle_iterations`
+  (schema exists, **no Rust code writes to it yet**).
 
 ## Invariants
 
