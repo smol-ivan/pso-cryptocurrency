@@ -29,6 +29,18 @@ Quarto (planned) for the analysis dashboard and the final report.
   annualization) affect results: record them in `docs/PROJECT_CONTEXT.md` under
   "Methodology decisions" and in `CHANGELOG.md` with "afecta resultados: sí/no".
 
+## Commits and GitHub
+
+- Claude makes the commits: one per task, when the task is finished, and only if
+  its tests, `cargo fmt --check` and clippy pass (no new clippy warnings).
+- Add files by name (never `git add -A`) and review `git diff --staged` before
+  committing.
+- Work on the current branch, never directly on `main`.
+- Ask the user for confirmation before pushing or creating a PR.
+- Never use `push --force` or `reset --hard`, and never rewrite commits that
+  were already pushed.
+- Use the `gh` CLI for anything related to GitHub.
+
 ## Branches
 
 - `revamp` (current work): Rust rewrite. Its history is **unrelated** to `main`.
