@@ -11,6 +11,7 @@ use anyhow::Result;
 use config::Environment;
 use ndarray::{Array2, array};
 use pso_cryptocurrency::config::Settings;
+use sqlx::PgPool;
 
 /// Target return used with [`sample_returns`].
 pub const TARGET: f64 = 0.02;
@@ -94,6 +95,29 @@ pub fn load_toml(
     );
     fs::remove_file(path)?;
     result
+}
+
+/// Starts counting the `INSERT` statements that finish on `table`.
+/// Sequences ignore rollbacks, so the count survives a failed transaction.
+pub async fn count_batches(pool: &PgPool, table: &str) {
+    sqlx::raw_sql(&format!(
+        "CREATE SEQUENCE batches;
+         CREATE FUNCTION count_batch() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN PERFORM nextval('batches'); RETURN NULL; END $$;
+         CREATE TRIGGER count_batch AFTER INSERT ON {table}
+             FOR EACH STATEMENT EXECUTE FUNCTION count_batch();"
+    ))
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// Statements counted since [`count_batches`].
+pub async fn batches_inserted(pool: &PgPool) -> i64 {
+    sqlx::query_scalar("SELECT CASE WHEN is_called THEN last_value ELSE 0 END FROM batches")
+        .fetch_one(pool)
+        .await
+        .unwrap()
 }
 
 /// Different for every call in this process. The clock is not enough: tests

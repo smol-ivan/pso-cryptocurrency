@@ -12,9 +12,8 @@ starting the next one.
 - `RunResult` contains the best solution (`BestSolution { weights, eval }`),
   iteration count, evaluation count, duration, and stop reason.
 - `optimize-single-test` runs one optimization and prints a small result.
-- `experiments::create_experiment` stores an experiment with its return matrix,
-  but the CLI does not call it yet. Nothing from the recorder or `RunResult` is
-  stored in PostgreSQL.
+- `src/experiments/` stores an experiment with its return matrix, and a run with
+  the recorder contents and `RunResult`, but the CLI does not call it yet.
 
 ## Phase 1: Make one run reliable
 
@@ -79,10 +78,10 @@ Implementation order:
    - [x] Create an experiment. Save it and its return matrix in the same
      transaction; validate that each array has one value per asset and that the
      row count matches the dataset observations.
-   - [ ] Create a run (`running`).
-5. [ ] Repository: in one transaction, insert iteration and particle records in
+   - [x] Create a run (`running`).
+5. [x] Repository: in one transaction, insert iteration and particle records in
    batches and mark the run `completed` with its final results.
-6. [ ] Repository: on error, roll back and then mark the run `failed` in a
+6. [x] Repository: on error, roll back and then mark the run `failed` in a
    separate statement, only if it is still `running`.
 7. [ ] Connect `MemoryRecorder` output and `RunResult` to those functions in
    `optimize-single-test`. Apply `--seed` and `--target-return` to `Settings`

@@ -8,10 +8,9 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 ## Current focus
 
 > **M2: persist one complete run in PostgreSQL.**
-> `experiments::create_experiment` stores an experiment with its return
-> matrix, but the CLI does not call it yet. Next, write the repository
-> functions for runs (create, complete, fail) from `MemoryRecorder` +
-> `RunResult`, and then connect everything to `optimize-single-test`.
+> `src/experiments/` can store an experiment with its return matrix and the
+> outcome of a run, completed or failed, but the CLI does not call it yet.
+> Next, connect it to `optimize-single-test`.
 > Design: "Run lifecycle" in `PROJECT_CONTEXT.md`; steps: `EXPERIMENT-ROADMAP.md`, Phase 2.
 >
 > **Working order (decided 2026-12-22):** M2 → review B11 (PSO parameters) →
@@ -43,8 +42,8 @@ Follows `EXPERIMENT-ROADMAP.md`, Phases 2–3.
   - [x] Save the experiment and its return matrix in the same transaction
   - [x] Validate that every returns array has as many values as the experiment has assets
   - [x] Validate that the number of rows matches the dataset observations (`n_observations`)
-- [ ] Repository: create a run (`running`), insert iterations and particles, finalize the run
-- [ ] A failed run keeps its `runs` row: the row is committed before optimizing, and `failed` is written outside the rolled-back transaction
+- [x] Repository: create a run (`running`), insert iterations and particles, finalize the run (`experiments::{create_run, finish_run}`)
+- [x] A failed run keeps its `runs` row: the row is committed before optimizing, and `failed` is written outside the rolled-back transaction
 - [ ] Wire `optimize-single-test` to persist (status `completed` / `failed`)
   - [ ] Apply `--seed` and `--target-return` to `Settings` **before** creating the experiment, so the stored configuration is the one that was used
 - [ ] Validate: compare the DB contents with the CLI output, check row counts, tests (including a failure halfway through the inserts)
@@ -157,6 +156,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-12-23: M2: `create_run` and `finish_run` store a run with all its records, or mark it `failed`. A run that misses the target is `completed` and infeasible; non-finite final values fail the run. Documented what `NULL` means in each column. Next: connect `optimize-single-test`.
 - 2026-12-23: M2: `experiments::create_experiment` stores an experiment and its return matrix in one transaction, with typed validation errors (`InvalidExperiment`). Documented that each return carries the timestamp of its final price. Next: repository functions for runs.
 - 2026-12-22: M2: `runs_unique_active` replaces the unique constraint on `runs`, so failed runs can be retried and are kept; new table `experiment_returns` stores the return matrix; the revert test now runs the real `.down.sql`. Claude now makes the commits (rules in `CLAUDE.md`). Next: repository function that creates an experiment with its matrix.
 - 2026-12-22: Documentation-only session after a break: brought the docs in line with each other and the code. Decided: working order, dataset selection rule, exact reference, CVaR, common target grid, cross-evaluation, run lifecycle and retries (partial unique index), stored return matrix, glossary in Spanish. Reopened review item 5. Next: M2, starting with the partial unique index in the results migration.

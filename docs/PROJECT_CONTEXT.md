@@ -138,9 +138,9 @@ extension points for new variants. Each one also exposes `name()` and
 
 ### Run lifecycle
 
-Decided 2026-12-22. The schema supports it and `create_experiment` covers the
-experiment in step 1; the code for runs is pending (M2). A rollback must never
-erase the record of a failed run.
+Decided 2026-12-22. Implemented in `src/experiments/` (`create_experiment`,
+`create_run`, `finish_run`); connecting it to the CLI is pending (M2). A rollback
+must never erase the record of a failed run.
 
 1. Insert the experiment with its return matrix (in the same transaction) and
    the run (`running`), and **commit before optimizing**.
@@ -154,6 +154,11 @@ If the process is killed or the database goes down, the run stays `running`.
 When a sweep resumes, such runs are marked `failed` (`interrupted`); this is
 only safe with one runner per experiment.
 
+**`completed` and `failed` describe the execution, not the portfolio.** A run
+that ends without reaching the target return is `completed` with
+`final_feasible = false`: it is a valid result and counts in the feasibility
+rate. `failed` is only for execution, validation, and database errors.
+
 **Retries.** A partial unique index ignores failed runs:
 
 ```sql
@@ -166,6 +171,31 @@ A retry is a new row, so every failed attempt is kept, while running and
 completed runs still cannot be duplicated. A retry must use the same algorithm
 version, configuration, and data; otherwise it is a new experiment. Analysis
 queries must filter by `status = 'completed'`.
+
+### NULL and non-finite values
+
+PostgreSQL would accept `NaN` and infinity in any `DOUBLE PRECISION` column, but
+no result column ever stores them. What the code does instead depends on the
+column:
+
+| Columns | `NULL` means |
+|---|---|
+| `run_iterations`: `gbest_fitness`, `gbest_return`, `gbest_risk`, `gbest_shortfall`, `gbest_penalty` | The global best had no finite value yet |
+| `run_iterations`: `fitness_*`, `pbest_fitness_mean` | No particle had a finite value to summarize (`non_finite_count` says how many did not) |
+| `run_particle_iterations`: `fitness`, `expected_return`, `risk`, `penalty`, `shortfall` | That evaluation was not finite |
+| `run_particle_iterations`: `pbest_fitness` | The particle has not found a finite solution yet |
+| `runs`: `final_*`, `duration_us`, `stop_reason` | The run is not `completed`. Never "not finite" |
+| `runs`: `finished_at` | The run is still `running` |
+| `runs`: `error_message` | The run is not `failed` |
+| `experiments`: `description` | No description was given |
+
+Every other column is `NOT NULL`. A non-finite value in the final result
+(fitness, return, risk, penalty, shortfall, or any weight), or in a recorded
+column that is `NOT NULL` (positions, velocities, diversity, velocity norms), is
+a typed error (`InvalidRun`) and the run is marked `failed`.
+
+SQL aggregates such as `AVG` skip `NULL`, so check `non_finite_count` before
+averaging these statistics.
 
 ### Recording policy
 

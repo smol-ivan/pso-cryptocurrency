@@ -9,14 +9,12 @@ use ndarray::{Array2, array};
 use pso_cryptocurrency::build_info::algorithm_version;
 use pso_cryptocurrency::config::Settings;
 use pso_cryptocurrency::domain::{Dataset, DatasetStats};
-use pso_cryptocurrency::experiments::{
-    InvalidExperiment, RETURN_ROWS_PER_INSERT, create_experiment,
-};
+use pso_cryptocurrency::experiments::{InvalidExperiment, ROWS_PER_INSERT, create_experiment};
 use pso_cryptocurrency::market_data::dataset::build;
 use sqlx::PgPool;
 use time::OffsetDateTime;
 
-use support::{FULL_TOML, load_toml};
+use support::{FULL_TOML, batches_inserted, count_batches, load_toml};
 
 const DAY0: i64 = 1_704_067_200; // 2024-01-01 00:00 UTC
 const DAY: i64 = 86_400;
@@ -49,7 +47,7 @@ fn small_dataset() -> Dataset {
 
 /// Two full batches plus one row, with values that need all their bits.
 fn three_batch_dataset() -> Dataset {
-    let rows = 2 * RETURN_ROWS_PER_INSERT + 1;
+    let rows = 2 * ROWS_PER_INSERT + 1;
     Dataset::new(
         tickers(&["BTC", "ETH"]),
         (0..rows as i64).map(|day| DAY0 + day * DAY).collect(),
@@ -58,28 +56,6 @@ fn three_batch_dataset() -> Dataset {
         }),
     )
     .unwrap()
-}
-
-/// Counts the `INSERT` statements that finish on `experiment_returns`.
-/// Sequences ignore rollbacks, so the count survives a failed transaction.
-async fn count_batches(pool: &PgPool) {
-    sqlx::raw_sql(
-        "CREATE SEQUENCE batches;
-         CREATE FUNCTION count_batch() RETURNS trigger LANGUAGE plpgsql AS
-             $$ BEGIN PERFORM nextval('batches'); RETURN NULL; END $$;
-         CREATE TRIGGER count_batch AFTER INSERT ON experiment_returns
-             FOR EACH STATEMENT EXECUTE FUNCTION count_batch();",
-    )
-    .execute(pool)
-    .await
-    .unwrap();
-}
-
-async fn batches_inserted(pool: &PgPool) -> i64 {
-    sqlx::query_scalar("SELECT CASE WHEN is_called THEN last_value ELSE 0 END FROM batches")
-        .fetch_one(pool)
-        .await
-        .unwrap()
 }
 
 async fn stored_returns(pool: &PgPool, experiment_id: i64) -> Vec<(i64, Vec<f64>)> {
@@ -143,7 +119,7 @@ async fn stored_rows_carry_the_timestamp_of_the_final_price(pool: PgPool) {
 #[sqlx::test(migrations = "./migrations")]
 #[ignore]
 async fn matrix_larger_than_one_batch_is_stored_identical(pool: PgPool) {
-    count_batches(&pool).await;
+    count_batches(&pool, "experiment_returns").await;
     let dataset = three_batch_dataset();
 
     let id = create_experiment(
@@ -232,9 +208,9 @@ async fn experiment_row_describes_the_dataset_and_configuration(pool: PgPool) {
 #[sqlx::test(migrations = "./migrations")]
 #[ignore]
 async fn failure_after_the_first_batch_leaves_nothing_behind(pool: PgPool) {
-    count_batches(&pool).await;
+    count_batches(&pool, "experiment_returns").await;
     let dataset = three_batch_dataset();
-    let rejected = dataset.timestamps[RETURN_ROWS_PER_INSERT + 10];
+    let rejected = dataset.timestamps[ROWS_PER_INSERT + 10];
     sqlx::raw_sql(&format!(
         "ALTER TABLE experiment_returns
          ADD CONSTRAINT forced_failure CHECK (timestamp <> {rejected})"

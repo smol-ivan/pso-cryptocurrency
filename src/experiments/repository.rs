@@ -11,11 +11,11 @@ use crate::build_info::algorithm_version;
 use crate::config::Settings;
 use crate::domain::{Dataset, DatasetStats};
 
-/// Rows of the return matrix sent in each `INSERT` statement.
+/// Rows sent in each `INSERT` statement.
 ///
-/// PostgreSQL accepts at most 65 535 parameters per statement and each row
-/// uses three, so this stays far below the limit.
-pub const RETURN_ROWS_PER_INSERT: usize = 1_000;
+/// PostgreSQL accepts at most 65 535 parameters per statement. The widest row
+/// (`run_iterations`) uses 27, so a full batch stays below half the limit.
+pub const ROWS_PER_INSERT: usize = 1_000;
 
 /// Why [`create_experiment`] rejected its input before touching the database.
 ///
@@ -157,11 +157,10 @@ pub async fn create_experiment(
     .await
     .context("failed to insert the experiment")?;
 
-    let batches = dataset.timestamps.chunks(RETURN_ROWS_PER_INSERT).zip(
-        dataset
-            .returns
-            .axis_chunks_iter(Axis(0), RETURN_ROWS_PER_INSERT),
-    );
+    let batches = dataset
+        .timestamps
+        .chunks(ROWS_PER_INSERT)
+        .zip(dataset.returns.axis_chunks_iter(Axis(0), ROWS_PER_INSERT));
     for (timestamps, returns) in batches {
         let mut query = QueryBuilder::<Postgres>::new(
             "INSERT INTO experiment_returns (experiment_id, timestamp, returns) ",

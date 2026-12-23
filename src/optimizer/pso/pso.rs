@@ -26,6 +26,15 @@ pub enum StopReason {
     MaxIterations,
 }
 
+impl StopReason {
+    /// Name stored in `runs.stop_reason`.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::MaxIterations => "max_iterations",
+        }
+    }
+}
+
 /// Best solution found by a run: the global-best weights and their evaluation.
 ///
 /// It is built from the global-best particle's *personal best*
