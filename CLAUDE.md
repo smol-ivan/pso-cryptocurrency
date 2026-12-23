@@ -47,11 +47,23 @@ Quarto (planned) for the analysis dashboard and the final report.
 - `origin/main`: legacy Python/Streamlit version. It is being fully replaced; do
   not port from it unless asked.
 
+## Environment
+
+- `flake.nix` defines the dev shell; direnv loads it and exports `.env` (secrets,
+  including `DATABASE_URL`; see `.env.example`). The binary does **not** read
+  `.env` itself. `.envrc` (`use flake` + `dotenv_if_exists`) is gitignored:
+  recreate it on a fresh clone.
+- If a tool or variable is missing, first check whether you are inside the
+  environment. If not, run the command with `direnv exec . <command>`.
+- If a dependency is missing, propose adding it to `flake.nix` and wait for the
+  user's approval. Do not use `apt`, `rustup`, `cargo install`, global
+  `pip install`, or `nix profile install`.
+- When `flake.nix` changes, include `flake.lock` in the same commit if it changed
+  too. Do not run `nix flake update` unless the user asks.
+- New files used by the flake must be added to git, or Nix will not see them.
+
 ## Commands
 
-Dev shell: `nix develop` (via direnv). Secrets live in `.env` (see `.env.example`).
-The binary does **not** read `.env` itself: direnv exports it (`.envrc` = `use flake`
-+ `dotenv_if_exists`; `.envrc` is gitignored, recreate it on a fresh clone).
 `config.toml` is also untracked: create it with `cp config.example.toml config.toml`.
 The experiment config is stored in the database, so `config.toml` stays local.
 Keep `config.example.toml` valid (a test loads it).
