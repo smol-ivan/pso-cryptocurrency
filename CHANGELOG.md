@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Decisión: las criptomonedas se eligen con una regla fijada con información disponible al inicio del periodo: las 10 más grandes por capitalización en esa fecha, sin stablecoins, monedas envueltas ni en staking. Pendientes: periodo (mínimo dos años), fuente del ranking histórico y monedas que desaparecen. Se aplica al construir el dataset real (M5).
+- **afecta resultados: sí** (define los datos)
+
+- Decisión: una sola malla de targets para todas las configuraciones, desde el mayor de los dos retornos de mínimo riesgo (varianza y CVaR), obtenidos con la solución exacta, hasta la media máxima de los activos. Sustituye el plan de calcular el límite inferior con PSO en cada experimento. Se aplica en M3.
+- **afecta resultados: sí** (define qué targets se corren)
+
+- Decisión: CVaR será la segunda medida de riesgo (M4). Falta elegir α y verificar λ para esa medida.
+- **afecta resultados: sí** (agrega configuraciones; las corridas con varianza no cambian)
+
+- Decisión: se usará una solución exacta (QP para varianza, LP para CVaR) como referencia, y cada portafolio final se evaluará con ambas medidas de riesgo.
+- **afecta resultados: no** (solo comparación y análisis)
+
 - Cambio: la inicialización pasa de pesos U(0,1) normalizados (sesgados hacia 1/n) a Dirichlet(1), uniforme sobre el simplex. Con los datos actuales (AAPL/NVDA) la solución es la misma; el fitness cambia en el noveno dígito.
 - **afecta resultados: sí** (cambia el punto de partida de todas las corridas)
 

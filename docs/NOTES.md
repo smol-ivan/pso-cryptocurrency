@@ -9,8 +9,8 @@ Reference notes worth keeping in mind. They are not tasks or decisions; see
   `_sqlx_migrations` table. If you delete or edit a migration that was already
   applied, `sqlx migrate run` fails.
 - **While the database holds only re-downloadable data** (market prices), it is
-  fine to delete or edit migrations and rebuild with `just reset-db`, followed
-  by `just migrate` and `just dev-update`. `reset-db` only drops `app_data`;
+  fine to delete or edit migrations and rebuild with `just reset-db` (it
+  already reapplies the migrations), followed by `just dev-update`. `reset-db` only drops `app_data`;
   Metabase's own database is not affected.
 - **Once real experiment results are stored**, never edit or delete an applied
   migration. Every change goes into a new migration (`just migrate-new <name>`)

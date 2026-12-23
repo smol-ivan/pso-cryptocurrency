@@ -70,6 +70,7 @@ environment variables.
 | `just reset-db` | Drop and recreate the app database, then reapply migrations |
 | `just psql` | Open `psql` on `DATABASE_URL` |
 | `just dump-metabase` / `just restore-metabase` | Back up / restore the Metabase configuration |
+| `just test` / `just test-db` | Run the tests without / with a database |
 | `just doc-open` | Build and open the crate docs (with KaTeX math) |
 | `just logs` / `just logs-db` | Follow container logs |
 
@@ -81,7 +82,8 @@ cargo fmt --check
 cargo clippy --all-targets --all-features
 ```
 
-Database tests (`#[sqlx::test]`) need a reachable PostgreSQL through `DATABASE_URL`.
+`cargo test` skips the database tests (`#[ignore]`). Run them with `just test-db`;
+they need a running PostgreSQL (`just up`) and `DATABASE_URL`.
 
 ## Project layout
 
@@ -104,6 +106,8 @@ docs/                    project context, roadmap, notes
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): status, milestones, session log
 - [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md): goals, scope, methodology decisions, architecture
 - [`docs/NOTES.md`](docs/NOTES.md): migration rules, database tools
+- [`docs/REVIEW-2026-11-26.md`](docs/REVIEW-2026-11-26.md): code and methodology review, with open items
+- `docs/glossary/` (planned): Quarto glossary, in Spanish
 - [`EXPERIMENT-ROADMAP.md`](EXPERIMENT-ROADMAP.md): detailed plan for storing runs and experiments
 - [`CHANGELOG.md`](CHANGELOG.md): version history
 - API docs: `just doc-open`

@@ -33,8 +33,10 @@ In scope:
 - Long-only, fully invested portfolios (`w_i ≥ 0`, `Σ w_i = 1`).
 - Minimum risk subject to a target expected return, swept across the feasible
   range to trace an approximate efficient frontier.
-- At least **2 risk measures × 2 velocity models**, giving 4 configurations.
+- At least **2 risk measures (variance, CVaR) × 2 velocity models**, giving 4
+  configurations.
 - Multiple seeds per configuration and target, to measure variability.
+- An exact solution (QP / LP) as the reference for PSO results.
 - Recording raw run data (per iteration and per particle) for convergence and
   diversity analysis.
 
@@ -42,8 +44,7 @@ Undecided or optional:
 
 - Swarm topology (global vs ring) as a third factor. It doubles the number of
   configurations (4 → 8); see the open decisions below.
-- A non-PSO reference, such as an equal-weight portfolio or an analytic
-  minimum-variance solution, used to check results.
+- An equal-weight portfolio as an additional, naive reference.
 - Out-of-sample evaluation (backtest).
 
 Out of scope: short selling, leverage, transaction costs, cardinality limits,
@@ -63,13 +64,17 @@ Changing any of these changes results. Record each change here and in
 | Risk (implemented) | Population variance (ddof = 0) of portfolio returns |
 | Fitness | `F(w; τ) = risk(w) + λ · max(0, τ − r̄(w))`, a one-sided penalty (only falling short of the target is penalized) |
 | Feasibility | `shortfall ≤ eps` and finite fitness; defaults `λ = 50`, `eps = 1e-6` |
-| Penalty λ | `λ = 50` for variance. The penalty is linear (exact): any λ above a finite threshold gives the constrained optimum, and that threshold is the frontier slope `d risk / d τ`, largest at the high-return end. Verification for each (risk measure, dataset): (1) λ ≥ 10 × the largest frontier slope, estimated by finite differences between consecutive sweep points; (2) sensitivity check: a few targets with λ/10 and λ × 10 give the same solutions; (3) report the feasibility rate per target. Re-check when the risk measure changes (variance is in return², CVaR in return units) or the dataset changes. Evidence 2026-11-28 (AAPL/NVDA, Jan 2024): slope ≈ 0.033 near the top; λ ∈ {5, 50, 500} gave identical weights and all targets feasible, up to the 100 % NVDA corner. |
+| Penalty λ | `λ = 50` for variance. The penalty is linear (exact): any λ above a finite threshold gives the constrained optimum, and that threshold is the frontier slope `d risk / d τ`, largest at the high-return end. Verification for each (risk measure, dataset): (1) λ ≥ 10 × the largest frontier slope, estimated by finite differences between consecutive sweep points (or taken from the multiplier of the exact solution, once it exists); (2) sensitivity check: a few targets with λ/10 and λ × 10 give the same solutions; (3) report the feasibility rate per target. Re-check when the risk measure changes (variance is in return², CVaR in return units) or the dataset changes. Evidence 2026-11-28 (AAPL/NVDA, Jan 2024): slope ≈ 0.033 near the top; λ ∈ {5, 50, 500} gave identical weights and all targets feasible, up to the 100 % NVDA corner. This evidence is limited: with two assets a binding target practically fixes the weights, so repeat it on the real dataset. |
 | Constraint handling | Clip negative weights to 0, then normalize; uniform weights if all are 0 |
 | Velocity after repair | Repair changes only the position; the velocity keeps the step the particle **intended** to take (classic "move, then repair"). Normalization alters almost every step (r₁ ⊙ (pbest − x) does not sum to 0), so in a 10-asset test the stored velocity differed from the actual displacement by ~25 %. Consequence for analysis: `velocity_norm_*` and stored velocities measure intended steps, not movement; use diversity metrics or differences of consecutive positions for actual movement. Alternatives considered: velocity = actual displacement, or projecting v to sum 0 before moving (both change results). |
 | Initialization | **Uniform over the simplex** (Dirichlet(1): normalized Exp(1) draws); zero velocity. Every feasible portfolio is equally likely as a starting point. Changed 2026-11-28 from normalized U(0,1) draws, which bias the swarm toward equal weights (mean largest weight with 20 assets: 0.097 vs 0.180 for Dirichlet). In a 10-asset test (30 seeds) the old method was slightly better for diversified optima (mid targets) and Dirichlet better and ~20 % faster for concentrated optima (high targets); chosen mainly because it is unbiased. |
 | Stopping | Fixed number of iterations (`StopReason::MaxIterations`) |
 | Topology | Global best only |
-| Target sweep (planned, M3) | From the minimum-risk portfolio's return to the largest asset mean, N equidistant points including both ends. The lower bound is **not** the smallest asset mean: below the return of the global minimum-variance portfolio (GMV), the constraint does not bind and every target returns the GMV. The lower bound comes from one PSO run with a non-binding target (penalty inactive), computed **once per experiment** (first seed) so every seed shares the same target grid; that run is the first frontier point. With another risk measure (M4), the minimum-risk portfolio changes, so the lower bound is computed per risk measure. |
+| Dataset selection (decided 2026-12-22; dataset pending, M5) | The 10 largest cryptocurrencies by market cap **at the start of the period**, excluding stablecoins, wrapped tokens and staked tokens. The rule uses only information available at the start, to avoid selection bias (choosing coins because we know they did well). Wrapped and staked tokens nearly duplicate their underlying coin (e.g. WBTC and BTC). Pending: the period (at least two years), the source of the historical ranking, and coins that disappear or have gaps. Preferred option for the last one: exclude them and report it as a limitation, because dropping a coin for what happened **later** brings back part of the bias (survivorship); list the excluded coins in the report. |
+| Second risk measure (decided 2026-12-22; planned, M4) | **CVaR** (expected loss in the worst 1 − α of periods). It looks at the tail, unlike variance, and also has an exact solution (LP). Pending: α. With α = 95 %, one year of daily data leaves only about 18 observations in the tail, hence at least two years. λ must be verified again because the units change. |
+| Exact reference (decided 2026-12-22; planned, M5b) | Solve the same problems exactly (QP for variance, LP for CVaR) as a reference for PSO. It gives the distance to the true optimum (not only the variability across seeds), the exact lower bound of the target grid, and the multiplier of the return constraint, which is the threshold for λ. **Discuss with the advisor:** why use PSO if an exact solution exists? Justification: the project compares PSO configurations, and a problem with a known optimum is what allows measuring how good each one is; PSO is not claimed to beat the exact method here. PSO would also apply to variants that a QP or LP cannot handle directly (e.g. cardinality limits), which are out of scope. |
+| Target grid (decided 2026-12-22; planned, M3) | **One common grid** for all configurations, so they can be compared target by target: N equidistant points, including both ends, from the **larger** of the two minimum-risk returns (minimum variance, minimum CVaR) to the largest asset mean. Below a measure's minimum-risk return the constraint does not bind and every target returns the same portfolio; starting at the larger one makes targets above it bind for both measures. The two minimum-risk portfolios are kept as separate reference points. The bounds come from the exact solution, computed once per dataset and passed to every experiment. This replaces the 2026-11-28 plan (one PSO run per experiment and per risk measure), which would give each configuration a slightly different grid. |
+| Cross-evaluation (decided 2026-12-22; planned, M7) | Every final portfolio is evaluated with **both** risk measures, whichever one it was optimized for. Fitness values of different measures have different units and cannot be compared directly. Computed afterwards from the final weights and the stored return matrix. |
 | Units | Everything the optimizer uses is **per period** (daily for daily data): returns, expected return, risk, `target_return`, shortfall. Nothing is annualized inside the optimizer. |
 | Annualization (presentation only) | **Arithmetic** convention with P = `periods_per_year` (365 for crypto, ~252 for stocks): return × P, variance × P, volatility × √P. The compound form (1 + r̄)^P − 1 is not used (it overstates growth for volatile returns and distorts the frontier). Implemented in `domain::annualization`; used by the CLI; Quarto and Metabase must use the same formulas. |
 
@@ -77,6 +82,11 @@ Known open issues in the formulation:
 
 - How to handle non-finite fitness during global-best selection
   (TODOs in `pso.rs` and `particle.rs`).
+- PSO parameters have no source yet. Proposed baseline, to be confirmed in
+  review item B11: Clerc & Kennedy (`ω = 0.7298, c1 = c2 = 1.49618`).
+- Until M2 stores the return matrix, an experiment cannot be fully recomputed:
+  `update-db` overwrites prices, and the stored covariance is enough for
+  variance but not for CVaR.
 
 ## Architecture
 
@@ -107,13 +117,45 @@ extension points for new variants. Each one also exposes `name()` and
 - `market_prices(symbol, timestamp, open, high, low, close, adjclose, volume)`.
 - `experiments`: an immutable snapshot of tickers (in weight order), date range,
   dataset statistics, effective config (JSONB), and `algorithm_version`.
+  **Planned (M2):** also the return matrix it used, with its timestamps and
+  asset order; a hash may be added as an extra check.
 - `runs`: one per (experiment, target return, seed), enforced by a unique
-  constraint; status `running|completed|failed`; final result;
+  constraint (planned, M2: a partial index that ignores failed runs); status `running|completed|failed`; final result;
   `particles_recorded` says whether particle rows were stored.
 - `run_iterations`: global-best and swarm statistics per iteration.
 - `run_particle_iterations`: the state of each particle per iteration.
   Only for some runs (see "Recording policy" below).
 - View `run_particle_weights`: weights expanded with ticker names.
+
+### Run lifecycle
+
+Decided 2026-12-22; to be implemented in M2. A rollback must never erase the
+record of a failed run.
+
+1. Insert the experiment and the run (`running`) and **commit before
+   optimizing**.
+2. Run the PSO with no open transaction.
+3. In **one** transaction: insert iterations and particles, and update the run
+   to `completed` with its final results.
+4. On any error: roll back, then mark the run `failed` with its
+   `error_message` in a **separate** statement, only if it is still `running`.
+
+If the process is killed or the database goes down, the run stays `running`.
+When a sweep resumes, such runs are marked `failed` (`interrupted`); this is
+only safe with one runner per experiment.
+
+**Retries.** The unique constraint becomes a partial unique index:
+
+```sql
+CREATE UNIQUE INDEX runs_unique_active
+    ON runs (experiment_id, target_return, seed)
+    WHERE status <> 'failed';
+```
+
+A retry is a new row, so every failed attempt is kept, while running and
+completed runs still cannot be duplicated. A retry must use the same algorithm
+version, configuration, and data; otherwise it is a new experiment. Analysis
+queries must filter by `status = 'completed'`.
 
 ### Recording policy
 
@@ -125,7 +167,8 @@ extension points for new variants. Each one also exposes `name()` and
   for a few representative runs: the first seed of each (configuration,
   target). Controlled by `[recording] particles` in the config.
 - Insert rows in batches (sqlx `QueryBuilder::push_values`, ~1 000 rows per
-  statement) inside one transaction per run. `UNNEST` does not work here:
+  statement) inside one transaction per run (step 3 of the run lifecycle; the
+  `runs` row itself is committed earlier). `UNNEST` does not work here:
   Postgres flattens arrays of arrays, and positions are arrays.
 
 ## Tooling
@@ -136,6 +179,9 @@ extension points for new variants. Each one also exposes `name()` and
 - **Quarto** (planned): an analysis dashboard and the final report, with figures
   generated directly from the database. The language for analysis cells
   (Python or R) is still undecided.
+- **Glossary** (planned): Quarto pages in `docs/glossary/`, **in Spanish**, one
+  per concept (PSO, statistics, risk measures), each with a simple explanation,
+  the formula, and how it relates to the code. It feeds the final report.
 - **Nix flake + direnv**: dev shell. **just**: command shortcuts.
 
 ## History

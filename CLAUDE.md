@@ -10,12 +10,15 @@ Quarto (planned) for the analysis dashboard and the final report.
 - `docs/ROADMAP.md`: **project status, current focus, next steps**. Start here.
 - `docs/PROJECT_CONTEXT.md`: goals, scope, methodology decisions, architecture.
 - `docs/NOTES.md`: reference notes (migration rules, DB inspection tools).
+- `docs/REVIEW-2026-11-26.md`: code and methodology review; some items are still open.
 - `EXPERIMENT-ROADMAP.md`: detailed step-by-step plan for persisting runs and
   building experiments (milestones M2–M3 of the main roadmap).
 
 ## Working with the user
 
 - The user writes in Spanish; reply in Spanish. Code, comments, and docs are in English.
+  Exceptions, in Spanish: the Quarto glossary (`docs/glossary/`, planned), because
+  it feeds the final report, and `CHANGELOG.md`.
 - The user is new to data analysis and experimental design: explain the reasoning
   behind recommendations, and prefer the simplest approach that is still rigorous.
 - At the end of a work session (or when a milestone step changes), update

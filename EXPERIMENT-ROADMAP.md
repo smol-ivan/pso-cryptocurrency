@@ -12,7 +12,8 @@ starting the next one.
 - `RunResult` contains the best solution (`BestSolution { weights, eval }`),
   iteration count, evaluation count, duration, and stop reason.
 - `optimize-single-test` runs one optimization and prints a small result.
-- Nothing from the recorder or `RunResult` is stored in PostgreSQL yet.
+- The results tables exist, but nothing from the recorder or `RunResult` is
+  stored in PostgreSQL yet.
 
 ## Phase 1: Make one run reliable
 
@@ -46,47 +47,43 @@ Do not start frontier execution until this phase is understood and repeatable.
 
 Goal: persist one execution and all data needed to inspect it later.
 
-Add a database migration for a minimal hierarchy:
+The migration already exists, with the full hierarchy:
 
 ```text
-run
-├── run_iterations
-└── run_particle_iterations
+experiments
+└── runs
+    ├── run_iterations
+    └── run_particle_iterations
 ```
 
-The run row should have an ID and contain:
-
-- seed
-- target return
-- dataset/config information used by the run
-- start and finish timestamps
-- requested and completed iterations
-- total evaluations
-- duration
-- stop reason
-- final fitness, expected return, risk, penalty, feasibility, and weights
-
-The iteration table should use `(run_id, iteration)` as its identity and store
-the fields from `IterationRecord`.
-
-The particle table should use
-`(run_id, iteration, particle_id)` as its identity and store the fields from
-`ParticleRecord`.
-
-For the first version, store vectors such as weights, positions, velocities,
-and per-dimension standard deviations as PostgreSQL `DOUBLE PRECISION[]`.
-The asset order must be stored with the run or its dataset because vector
-indexes only have meaning relative to that order.
+A run always belongs to an experiment, so `optimize-single-test` creates one
+experiment with one run. The dataset and configuration are stored in the
+experiment; the seed, target return, timing, and final results in the run.
+Vectors (weights, positions, velocities) are `DOUBLE PRECISION[]` in the order
+of `experiments.tickers`.
 
 Implementation order:
 
-1. Define the migration and reversible down migration.
-2. Add repository functions to create a run and update its final status.
-3. Add repository functions to insert iteration and particle records.
-4. Connect `MemoryRecorder` output and `RunResult` to those functions.
-5. Mark a run as completed only after all records are stored successfully.
-6. If execution or persistence fails, mark the run as failed or return the
-   error without presenting it as successful.
+1. [x] Define the migration and reversible down migration.
+2. [ ] Migration: replace `runs_unique_target_seed` with the partial unique
+   index `runs_unique_active` (see "Run lifecycle" in
+   `docs/PROJECT_CONTEXT.md`). Test: a failed run can be retried; a running or
+   completed one cannot be duplicated.
+3. [ ] Migration: store the return matrix of each experiment, with its
+   timestamps and asset order. Suggested shape: one row per timestamp with a
+   `DOUBLE PRECISION[]` in ticker order. Optional: a hash as an extra check.
+4. [ ] Repository: create an experiment (with its return matrix) and a run
+   (`running`), committed before the optimization starts.
+5. [ ] Repository: in one transaction, insert iteration and particle records in
+   batches and mark the run `completed` with its final results.
+6. [ ] Repository: on error, roll back and then mark the run `failed` in a
+   separate statement, only if it is still `running`.
+7. [ ] Connect `MemoryRecorder` output and `RunResult` to those functions in
+   `optimize-single-test`.
+
+Edit the existing migration for steps 2 and 3 only while the database holds no
+real results (see `docs/NOTES.md`); then run `just reset-db` and
+`just dev-update`.
 
 Acceptance check:
 
@@ -97,6 +94,12 @@ one CLI execution
 → N iteration rows
 → N × swarm_size particle rows (only when [recording] particles = true;
   runs.particles_recorded says which)
+→ the return matrix can be read back identical to the one used
+
+one failure while inserting records
+→ the run row still exists, with status failed and an error message
+→ no iteration or particle rows for that run
+→ the same (experiment, target, seed) can be run again
 ```
 
 ## Phase 3: Inspect and validate persisted data
@@ -119,21 +122,9 @@ any frontier-specific tables or orchestration.
 
 Goal: group related runs without changing the PSO algorithm.
 
-Add an `experiment` row above `run`:
-
-```text
-experiment
-└── many runs
-```
-
-An experiment should identify the shared study configuration:
-
-- name or description
-- asset list and date range
-- PSO configuration
-- fitness and velocity configuration
-- algorithm/application version
-- creation time
+The `experiments` table already exists and M2 creates one experiment per CLI
+run. This phase puts many runs under the same experiment. One experiment is one
+configuration (risk measure + velocity model) on one dataset.
 
 Each run keeps its own seed and target return. Do not rely only on the current
 configuration file, because it may change after the run is created.
@@ -141,10 +132,12 @@ configuration file, because it may change after the run is created.
 The application-level experiment runner should:
 
 1. Create an experiment.
-2. Generate target-return values.
+2. Receive the common target grid.
 3. Generate one or more seeds for each target.
 4. Execute and persist each run.
-5. Leave frontier selection as a separate final step.
+5. On resume, mark interrupted runs as failed and retry failed ones, only with
+   the same algorithm version, configuration, and data.
+6. Leave frontier selection as a separate final step.
 
 The `Pso` type should remain responsible only for one optimization. It should
 not create experiment IDs or decide how multiple runs are selected.
@@ -153,16 +146,20 @@ not create experiment IDs or decide how multiple runs are selected.
 
 Goal: generate candidate solutions across the expected-return range.
 
+Prerequisites: PSO parameters (B11), the real dataset (M5), and the exact
+solution (M5b).
+
 For the first frontier version:
 
-- Lower bound: run PSO once with a non-binding target (first seed); its
-  expected return is the return of the minimum-risk portfolio (GMV for
-  variance). Do **not** use the smallest asset mean: every target below the GMV
-  return gives the same GMV portfolio. Keep that run as the first frontier point.
+- Use the **common grid** (see "Target grid" in `docs/PROJECT_CONTEXT.md`):
+  the same targets for every configuration, passed to each experiment.
+- Lower bound: the larger of the two minimum-risk returns (minimum variance and
+  minimum CVaR), from the exact solution. Do **not** use the smallest asset
+  mean: every target below the minimum-risk return gives the same portfolio.
 - Upper bound: the largest asset mean (only reachable with 100 % in that
   asset, a useful stress test for the penalty λ).
-- Generate a fixed number of equidistant target points between those bounds,
-  computed once per experiment so all seeds share the same grid.
+- Generate a fixed number of equidistant target points between those bounds.
+- Keep the two minimum-risk portfolios as separate reference points.
 - Run one seed per point first.
 - Persist every run under the same experiment.
 - Review the results before adding multiple seeds.
@@ -208,5 +205,5 @@ Pause and inspect the design if any of these become unclear:
 - A failed run can appear as completed.
 - Frontier selection requires deleting or overwriting raw runs.
 
-The priority is: **one correct persisted run first, then many runs, then
-frontier selection**.
+The priority is: **one correct persisted run first, then the real dataset and
+the exact reference, then many runs, then frontier selection**.

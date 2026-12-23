@@ -8,14 +8,15 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 ## Current focus
 
 > **M2: persist one complete run in PostgreSQL.**
-> The migration for `experiments / runs / run_iterations /
-> run_particle_iterations` exists. Next: write the repository functions that
-> insert a run and its records, and connect them to `MemoryRecorder` +
-> `RunResult`. Details are in `EXPERIMENT-ROADMAP.md`, Phase 2.
+> The results tables exist, but no Rust code writes to them yet. First adjust
+> the migration (partial unique index for retries, stored return matrix) while
+> it can still be edited, then write the repository functions and connect them
+> to `MemoryRecorder` + `RunResult`. Design: "Run lifecycle" in
+> `PROJECT_CONTEXT.md`; steps: `EXPERIMENT-ROADMAP.md`, Phase 2.
 >
-> Review section A is done (`docs/REVIEW-2026-11-26.md`). For M2: write
-> `final_weights` from `RunResult.best.weights`, always set
-> `runs.particles_recorded`, and insert particle rows in batches.
+> **Working order (decided 2026-12-22):** M2 → review B11 (PSO parameters) →
+> M5 (real dataset) → M5b (exact solution) → M3 (sweep) → M4 → M6 → M7 → M8.
+> Milestone numbers are kept as labels; the sections below follow this order.
 
 ## Milestones
 
@@ -36,30 +37,53 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 ### M2: Persist a single run 🔄
 Follows `EXPERIMENT-ROADMAP.md`, Phases 2–3.
 - [x] Schema migration for the results tables
-- [ ] Repository: create an experiment and a run, insert iterations and particles, finalize the run
+- [ ] Migration: replace `runs_unique_target_seed` with a partial unique index that ignores failed runs, so a failed run can be retried and its record is kept
+- [ ] Migration: store the return matrix used by each experiment, with its timestamps and asset order (optional: a hash as an extra check)
+- [ ] Repository: create an experiment (with its return matrix) and a run, insert iterations and particles, finalize the run
+- [ ] A failed run keeps its `runs` row: the row is committed before optimizing, and `failed` is written outside the rolled-back transaction
 - [ ] Wire `optimize-single-test` to persist (status `completed` / `failed`)
-- [ ] Validate: compare the DB contents with the CLI output, check row counts, tests
+- [ ] Validate: compare the DB contents with the CLI output, check row counts, tests (including a failure halfway through the inserts)
 
-### M3: Experiments and target sweep ⏳
+### B11: PSO parameters ⏳
+Review item 11. Decide before generating real results; it does not block M2.
+- [ ] Confirm the baseline: Clerc & Kennedy (`ω = 0.7298, c1 = c2 = 1.49618`) is proposed, to replace the uncited `0.8, 0.5, 0.9` *(affects results)*
+- [ ] Shortlist the second velocity model with the baseline in mind (see M4)
+
+### M5: Real dataset 💤
+Moved before the sweep: with two assets, a binding target practically fixes the
+weights, so tests of λ and convergence say little.
+- [x] Selection rule: the 10 largest by market cap at the **start** of the period, excluding stablecoins, wrapped and staked tokens
+- [ ] Choose the period (at least two years)
+- [ ] Choose the source for the historical market-cap ranking
+- [ ] Decide what to do with coins that disappear or have gaps (preferred: exclude them and report it as a limitation)
+- [ ] Detect gaps between consecutive timestamps in `dataset::build` (review item 12)
+- [ ] Download the data, check for gaps and the number of common observations
+- [ ] Repeat the λ verification on this dataset
+- [ ] Optional: hold out a later period for out-of-sample evaluation
+
+### M5b: Exact reference solution 💤
+- [ ] Discuss with the advisor: why use PSO if an exact solution exists (see "Exact reference" in `PROJECT_CONTEXT.md`)
+- [ ] Choose the tool (a Rust solver, or Python/R in the analysis)
+- [ ] Minimum variance subject to a target return (QP): optimum and constraint multiplier
+- [ ] Minimum CVaR subject to a target return (LP); needs the confidence level α. Required here because the common target grid uses both minimum-risk portfolios
+- [ ] Check it against the two-asset closed form and against PSO
+
+### M3: Experiments and target sweep 💤
 Follows `EXPERIMENT-ROADMAP.md`, Phases 4–6.
 - [ ] Experiment runner: one experiment → many runs (targets × seeds)
-- [ ] Target-return sweep between the dataset bounds
+- [ ] Target-return sweep over the common grid (from the minimum-risk portfolios, **not** the smallest asset mean, to the largest asset mean)
 - [ ] Multiple seeds per target
+- [ ] Resume a sweep: mark interrupted runs as failed, retry failed runs
 - [ ] Record particles only for the first seed of each (configuration, target)
 - [ ] Derived `frontier_points` (best feasible run per target)
 
 ### M4: Algorithm variants 💤
 Goal: two options for each factor.
-- [ ] Second risk measure (candidates: CVaR, semivariance)
-- [ ] Second velocity model (candidate: constriction factor)
+- [ ] Second risk measure: CVaR (decided); choose α and verify λ for it
+- [ ] Second velocity model (candidate: decreasing inertia; the constriction factor is ruled out because it is equivalent to the inertia model, review item 11)
 - [ ] Before adding it: move `repair_position` out of `VelocityModel` so every model shares the same repair (review item 21)
 - [ ] Decide: include topology (global vs ring) or not
 - [ ] Optional: a convergence-based stopping criterion
-
-### M5: Real dataset 💤
-- [ ] Choose the cryptocurrencies, date range, and frequency (currently AAPL/NVDA, 10 days, for testing)
-- [ ] Download the data, check for gaps and the number of common observations
-- [ ] Optional: hold out a later period for out-of-sample evaluation
 
 ### M6: Experimental design and execution 💤
 - [ ] Fix the design: configurations × targets × seeds (see the proposal below)
@@ -69,6 +93,7 @@ Goal: two options for each factor.
 
 ### M7: Analysis (Quarto + Metabase) 💤
 - [ ] Set up a Quarto project that reads from PostgreSQL (choose Python or R)
+- [ ] Cross-evaluation: compute both risk measures for every final portfolio, from its weights and the stored return matrix
 - [ ] Dashboard: frontiers, convergence curves, diversity, weights, variability across seeds
 - [ ] Use Metabase for quick exploratory checks
 
@@ -78,9 +103,15 @@ Goal: two options for each factor.
 - [ ] Results and analysis, with figures generated by Quarto
 - [ ] Conclusions
 
+### Glossary (Quarto, in Spanish) 💤
+In parallel with the other milestones: write each page when its concept comes up.
+- [ ] Add Quarto to `flake.nix` and create a minimal project in `docs/glossary/` (ignore its build output)
+- [ ] One page per concept: simple explanation, formula, and how it relates to the code
+- [ ] Topics: PSO, statistics, risk measures
+
 ## Proposed experimental design (draft, not decided)
 
-Keep it to a **2 × 2 factorial**: risk measure {variance, X} × velocity model
+Keep it to a **2 × 2 factorial**: risk measure {variance, CVaR} × velocity model
 {inertia, Y}, with global topology fixed. That gives 4 configurations, which is
 enough to show the effect of each factor and whether they interact, without
 making the analysis hard. Add topology later only if there is time; it would
@@ -89,7 +120,8 @@ turn the design into 2 × 2 × 2 = 8.
 For each configuration: the same dataset, the same N target returns, and the
 same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
-- Final risk and expected return per target (the frontier)
+- Final risk and expected return per target (the frontier), with both risk measures
+- Gap to the exact optimum: PSO fitness − optimal risk
 - Feasibility rate
 - Variability across seeds (mean ± std, or a boxplot)
 - Iterations needed to converge
@@ -98,25 +130,29 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 ## Housekeeping backlog
 
 - [x] Rewrite `README.md` for the Rust version
-- [ ] `.github/copilot-instructions.md` is superseded by `CLAUDE.md`; delete it or keep it in sync
+- [ ] `.github/copilot-instructions.md` is superseded by `CLAUDE.md` and cites a test that no longer exists; delete it or keep it in sync
 - [x] Remove the test migration (`resultados` table); the history was reset because the DB only held re-downloadable data
+- [ ] `build.rs`: limit the `.dirty` check to code; today editing any tracked file (even a `.md`) can mark a run as dirty (review item 5, reopened)
+- [ ] `config.example.toml` uses stocks with `periods_per_year = 365`, which inflates the annualized values (about 252 for stocks); fix it when switching to crypto
 - [ ] Code TODOs: non-finite fitness handling, DB health check, dimension validation, ticker validation
-- [ ] Detect gaps between consecutive timestamps in `dataset::build` (multi-day returns); see `docs/REVIEW-2026-11-26.md` item 12, "Gaps in the series" *(affects results)*
-- [ ] Work through `docs/REVIEW-2026-11-26.md` (sections B–D: methodology decisions, code quality, rustdoc)
+- [ ] Work through `docs/REVIEW-2026-11-26.md` (open: 5, B11–B13b, and sections C–D)
 
 ## Open questions
 
-- Which second risk measure and which second velocity model?
+- Which second velocity model? (candidate: decreasing inertia)
+- Which confidence level α for CVaR? Needed by M5b.
+- Dataset: which period, which historical ranking source, and what to do with coins that disappear?
 - Include topology or not?
 - Python or R for the Quarto analysis?
 - Velocity after repair: keep the intended step (decided), or try projecting v to sum 0 before moving? Possible question for the advisor; decide before generating real data.
 - ~~How to choose the penalty `λ`?~~ Decided 2026-11-28: see "Penalty λ" in `PROJECT_CONTEXT.md`.
-- Should there be a non-PSO reference (equal weights, analytic minimum variance)?
+- ~~Should there be a non-PSO reference?~~ Decided 2026-12-22: the exact solution. **Discuss with the advisor.** Equal weights remain optional.
 
 ## Session log
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-12-22: Documentation-only session after a break: brought the docs in line with each other and the code. Decided: working order, dataset selection rule, exact reference, CVaR, common target grid, cross-evaluation, run lifecycle and retries (partial unique index), stored return matrix, glossary in Spanish. Reopened review item 5. Next: M2, starting with the partial unique index in the results migration.
 - 2026-11-28: Review B6, B7 decided: sweep from μ_GMV (not min asset mean); λ = 50 kept with a verification procedure. CLI: negative `-t`, full best-solution output. B8: units are per period, arithmetic annualization convention (`domain::annualization`), CLI shows annualized values. Logged the dataset-gaps concern (review item 12). B9: keep velocity as the intended step (documented; repair alters ~100 % of steps, velocity ≈ 25 % off actual movement). B10: initialization switched to Dirichlet(1) (affects results; tested). Logged iteration-budget concern (13b). Next: review B11 (PSO parameters).
 - 2026-11-27: Review A3, A4 done: `[recording] particles` option, `runs.particles_recorded`, unique (experiment, target, seed); edited the results migration (run `just reset-db` + `just dev-update`). Section A complete; next: section B (methodology) or start M2.
 - 2026-11-26: Review A1, A2, A5 done: dataset validation (no panic or fake zero fitness on empty data); `RunResult.best` is a `BestSolution { weights, eval }`; `config.toml` untracked (copy from `config.example.toml`). Next: review item A3 (particle-row volume).
