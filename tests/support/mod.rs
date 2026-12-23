@@ -5,6 +5,7 @@
 #![allow(dead_code)]
 
 use std::fs;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use anyhow::Result;
 use config::Environment;
@@ -95,9 +96,9 @@ pub fn load_toml(
     result
 }
 
-fn unique_suffix() -> u128 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .expect("system clock must be after UNIX epoch")
-        .as_nanos()
+/// Different for every call in this process. The clock is not enough: tests
+/// running in parallel can read the same time and share a file.
+fn unique_suffix() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    NEXT.fetch_add(1, Ordering::Relaxed)
 }
