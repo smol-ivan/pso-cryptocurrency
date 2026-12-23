@@ -55,7 +55,10 @@ pub struct Dataset {
     /// Asset ticker symbols in the same order as the return matrix columns.
     pub assets: Vec<String>,
 
-    /// Unix timestamps associated with each return observation.
+    /// Unix timestamp (seconds) of each return observation: that of the
+    /// **final** price of the return. Row `i` of `returns` goes from the
+    /// previous price up to the price at `timestamps[i]`, so the first price
+    /// has no row.
     pub timestamps: Vec<i64>,
 
     /// Historical simple returns, with observations as rows and assets as columns.
@@ -74,7 +77,7 @@ impl Dataset {
     /// # Arguments
     ///
     /// * `assets` - Ordered list of asset ticker symbols.
-    /// * `timestamps` - Timestamps associated with each return observation.
+    /// * `timestamps` - Timestamp of the final price of each return observation.
     /// * `returns` - Two-dimensional matrix of historical returns.
     ///
     /// # Errors

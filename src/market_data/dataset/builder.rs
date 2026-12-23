@@ -48,7 +48,8 @@ pub const MIN_PRICE_OBSERVATIONS: usize = Dataset::MIN_OBSERVATIONS + 1;
 ///
 /// A [`Dataset`] containing:
 /// - The requested asset symbols in their original order.
-/// - Timestamps associated with the calculated return observations.
+/// - The timestamp of each return observation: that of its final price
+///   ($P_{i,t}$), so the first shared timestamp has no observation.
 /// - A two-dimensional matrix of simple returns, with observations
 ///   as rows and assets as columns.
 ///
@@ -180,6 +181,7 @@ pub async fn build(
     }
 
     let returns = Array2::from_shape_vec((n_timestamps - 1, n_assets), returns)?;
+    // Each return is labeled with its final price, so the first timestamp is dropped.
     let return_timestamps = timestamps.into_iter().skip(1).collect();
 
     Dataset::new(assets.to_vec(), return_timestamps, returns)

@@ -97,6 +97,25 @@ fn effective_json_and_debug_redact_database() {
     assert!(format!("{settings:?}").contains("<redacted>"));
 }
 
+/// The JSON is stored in `experiments.config`, so no part of `DATABASE_URL` may
+/// reach it. The exact list of sections makes any new one a deliberate choice.
+#[test]
+fn effective_json_contains_only_reviewed_sections_and_no_credentials() {
+    let url = "postgres://db_user:db_password@db.internal:6543/db_name";
+    let settings = load_toml(FULL_TOML, clean_environment(), Some(url)).unwrap();
+    assert_eq!(settings.database.url, url);
+
+    let json = settings.effective_config_json();
+    let mut sections: Vec<_> = json.as_object().unwrap().keys().collect();
+    sections.sort();
+    assert_eq!(sections, ["dataset", "pso", "recording", "single_test"]);
+
+    let text = json.to_string();
+    for secret in ["db_user", "db_password", "db.internal", "6543", "db_name"] {
+        assert!(!text.contains(secret), "{secret} leaked into {text}");
+    }
+}
+
 /// Loading a temporary file proves the configured path is not hardcoded to `config.toml`.
 #[test]
 fn loads_a_non_default_path() {

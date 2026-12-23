@@ -8,12 +8,11 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 ## Current focus
 
 > **M2: persist one complete run in PostgreSQL.**
-> The results tables exist, but no Rust code writes to them yet. The schema
-> is ready: failed runs can be retried and `experiment_returns` holds the
-> return matrix. Next, write the repository functions, starting with creating
-> an experiment with its matrix, and then connect them to `MemoryRecorder` +
-> `RunResult`. Design: "Run lifecycle" in
-> `PROJECT_CONTEXT.md`; steps: `EXPERIMENT-ROADMAP.md`, Phase 2.
+> `experiments::create_experiment` stores an experiment with its return
+> matrix, but the CLI does not call it yet. Next, write the repository
+> functions for runs (create, complete, fail) from `MemoryRecorder` +
+> `RunResult`, and then connect everything to `optimize-single-test`.
+> Design: "Run lifecycle" in `PROJECT_CONTEXT.md`; steps: `EXPERIMENT-ROADMAP.md`, Phase 2.
 >
 > **Working order (decided 2026-12-22):** M2 → review B11 (PSO parameters) →
 > M5 (real dataset) → M5b (exact solution) → M3 (sweep) → M4 → M6 → M7 → M8.
@@ -40,12 +39,14 @@ Follows `EXPERIMENT-ROADMAP.md`, Phases 2–3.
 - [x] Schema migration for the results tables
 - [x] Migration: replace `runs_unique_target_seed` with a partial unique index that ignores failed runs, so a failed run can be retried and its record is kept
 - [x] Migration: store the return matrix used by each experiment, with its timestamps and asset order (optional: a hash as an extra check)
-- [ ] Repository: create an experiment (with its return matrix) and a run, insert iterations and particles, finalize the run
-  - [ ] Save the experiment and its return matrix in the same transaction
-  - [ ] Validate that every returns array has as many values as the experiment has assets
-  - [ ] Validate that the number of rows matches the dataset observations (`n_observations`)
+- [x] Repository: create an experiment with its return matrix (`experiments::create_experiment`)
+  - [x] Save the experiment and its return matrix in the same transaction
+  - [x] Validate that every returns array has as many values as the experiment has assets
+  - [x] Validate that the number of rows matches the dataset observations (`n_observations`)
+- [ ] Repository: create a run (`running`), insert iterations and particles, finalize the run
 - [ ] A failed run keeps its `runs` row: the row is committed before optimizing, and `failed` is written outside the rolled-back transaction
 - [ ] Wire `optimize-single-test` to persist (status `completed` / `failed`)
+  - [ ] Apply `--seed` and `--target-return` to `Settings` **before** creating the experiment, so the stored configuration is the one that was used
 - [ ] Validate: compare the DB contents with the CLI output, check row counts, tests (including a failure halfway through the inserts)
 
 ### B11: PSO parameters ⏳
@@ -156,6 +157,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-12-23: M2: `experiments::create_experiment` stores an experiment and its return matrix in one transaction, with typed validation errors (`InvalidExperiment`). Documented that each return carries the timestamp of its final price. Next: repository functions for runs.
 - 2026-12-22: M2: `runs_unique_active` replaces the unique constraint on `runs`, so failed runs can be retried and are kept; new table `experiment_returns` stores the return matrix; the revert test now runs the real `.down.sql`. Claude now makes the commits (rules in `CLAUDE.md`). Next: repository function that creates an experiment with its matrix.
 - 2026-12-22: Documentation-only session after a break: brought the docs in line with each other and the code. Decided: working order, dataset selection rule, exact reference, CVaR, common target grid, cross-evaluation, run lifecycle and retries (partial unique index), stored return matrix, glossary in Spanish. Reopened review item 5. Next: M2, starting with the partial unique index in the results migration.
 - 2026-11-28: Review B6, B7 decided: sweep from μ_GMV (not min asset mean); λ = 50 kept with a verification procedure. CLI: negative `-t`, full best-solution output. B8: units are per period, arithmetic annualization convention (`domain::annualization`), CLI shows annualized values. Logged the dataset-gaps concern (review item 12). B9: keep velocity as the intended step (documented; repair alters ~100 % of steps, velocity ≈ 25 % off actual movement). B10: initialization switched to Dirichlet(1) (affects results; tested). Logged iteration-budget concern (13b). Next: review B11 (PSO parameters).

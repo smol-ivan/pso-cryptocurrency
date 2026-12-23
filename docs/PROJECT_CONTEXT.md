@@ -60,6 +60,7 @@ Changing any of these changes results. Record each change here and in
 | Price data | Yahoo Finance via `yahoo_finance_api`, stored in `market_prices` |
 | Alignment | Keep only timestamps present for every requested asset |
 | Returns | **Simple** returns between consecutive prices (the legacy Python version used log returns) |
+| Return timestamp | Each return carries the timestamp of its **final** price: row `i` goes from the previous common timestamp to `timestamps[i]`. The first price has no return |
 | Expected return | Mean of `R · w` (per period) |
 | Risk (implemented) | Population variance (ddof = 0) of portfolio returns |
 | Fitness | `F(w; τ) = risk(w) + λ · max(0, τ − r̄(w))`, a one-sided penalty (only falling short of the target is penalized) |
@@ -84,10 +85,9 @@ Known open issues in the formulation:
   (TODOs in `pso.rs` and `particle.rs`).
 - PSO parameters have no source yet. Proposed baseline, to be confirmed in
   review item B11: Clerc & Kennedy (`ω = 0.7298, c1 = c2 = 1.49618`).
-- Until the Rust code fills `experiment_returns` (M2; the table already exists),
-  an experiment cannot be fully recomputed:
-  `update-db` overwrites prices, and the stored covariance is enough for
-  variance but not for CVaR.
+- Until the CLI calls `experiments::create_experiment` (M2), nothing stores the
+  return matrix, so a run cannot be fully recomputed: `update-db` overwrites
+  prices, and the stored covariance is enough for variance but not for CVaR.
 
 ## Architecture
 
@@ -118,12 +118,15 @@ extension points for new variants. Each one also exposes `name()` and
 - `market_prices(symbol, timestamp, open, high, low, close, adjclose, volume)`.
 - `experiments`: an immutable snapshot of tickers (in weight order), date range,
   dataset statistics, effective config (JSONB), and `algorithm_version`.
+  `dataset_start` and `dataset_end` are the first and last timestamps of the
+  return matrix; the requested range is in `config`.
 - `experiment_returns`: the return matrix the experiment used, one row per
   (experiment, timestamp), with the returns as an array in the order of
   `experiments.tickers`. `timestamp` is Unix seconds, as in `market_prices`.
   Empty, `NULL`, and non-finite returns are rejected. The schema cannot check
-  the array length or the number of rows; the repository must (M2). A hash may
-  be added as an extra check.
+  the array length or the number of rows; `experiments::create_experiment` does,
+  and writes the experiment and its matrix in one transaction. A hash may be
+  added as an extra check.
 - `runs`: at most one running or completed run per (experiment, target return,
   seed), enforced by the partial unique index `runs_unique_active`; failed runs
   are kept and do not block a retry. Status `running|completed|failed`; final result;
@@ -135,8 +138,9 @@ extension points for new variants. Each one also exposes `name()` and
 
 ### Run lifecycle
 
-Decided 2026-12-22. The schema supports it; the Rust code that follows it is
-pending (M2). A rollback must never erase the record of a failed run.
+Decided 2026-12-22. The schema supports it and `create_experiment` covers the
+experiment in step 1; the code for runs is pending (M2). A rollback must never
+erase the record of a failed run.
 
 1. Insert the experiment with its return matrix (in the same transaction) and
    the run (`running`), and **commit before optimizing**.

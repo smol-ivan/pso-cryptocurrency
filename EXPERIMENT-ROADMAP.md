@@ -12,8 +12,9 @@ starting the next one.
 - `RunResult` contains the best solution (`BestSolution { weights, eval }`),
   iteration count, evaluation count, duration, and stop reason.
 - `optimize-single-test` runs one optimization and prints a small result.
-- The results tables exist, but nothing from the recorder or `RunResult` is
-  stored in PostgreSQL yet.
+- `experiments::create_experiment` stores an experiment with its return matrix,
+  but the CLI does not call it yet. Nothing from the recorder or `RunResult` is
+  stored in PostgreSQL.
 
 ## Phase 1: Make one run reliable
 
@@ -74,16 +75,18 @@ Implementation order:
    timestamps and asset order: table `experiment_returns`, one row per
    timestamp with a `DOUBLE PRECISION[]` in ticker order. Optional: a hash as
    an extra check.
-4. [ ] Repository: create an experiment (with its return matrix) and a run
-   (`running`), committed before the optimization starts. Save the experiment
-   and its matrix in the same transaction; validate that each array has one
-   value per asset and that the row count matches the dataset observations.
+4. Repository, committed before the optimization starts:
+   - [x] Create an experiment. Save it and its return matrix in the same
+     transaction; validate that each array has one value per asset and that the
+     row count matches the dataset observations.
+   - [ ] Create a run (`running`).
 5. [ ] Repository: in one transaction, insert iteration and particle records in
    batches and mark the run `completed` with its final results.
 6. [ ] Repository: on error, roll back and then mark the run `failed` in a
    separate statement, only if it is still `running`.
 7. [ ] Connect `MemoryRecorder` output and `RunResult` to those functions in
-   `optimize-single-test`.
+   `optimize-single-test`. Apply `--seed` and `--target-return` to `Settings`
+   before creating the experiment, so the stored configuration is the one used.
 
 Edit the existing migration for steps 2 and 3 only while the database holds no
 real results (see `docs/NOTES.md`); then run `just reset-db` and
