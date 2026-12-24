@@ -1,0 +1,31 @@
+snapshot_date,cmc_rank,cmc_id,symbol,name,market_cap_usd,exclusion_reason,eligible_rank,source_url,accessed_on
+2022-12-31,1,1,BTC,Bitcoin,318516317872,,1,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,2,1027,ETH,Ethereum,146453523490,,2,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,3,825,USDT,Tether,66242103758,stablecoin,,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,4,3408,USDC,USD Coin,44540806740,stablecoin,,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,5,1839,BNB,BNB,39407173516,,3,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,6,52,XRP,XRP,17113207466,,4,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,7,4687,BUSD,Binance USD,16695767094,stablecoin,,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,8,74,DOGE,Dogecoin,9325956852,,5,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,9,2010,ADA,Cardano,8505385897,,6,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,10,3890,MATIC,Polygon,6625126688,,7,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,11,4943,DAI,Dai,5756764961,stablecoin,,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,12,2,LTC,Litecoin,5036500357,,8,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,13,1958,TRX,TRON,5012006848,,9,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,14,6636,DOT,Polkadot,4970040362,,10,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,15,5994,SHIB,Shiba Inu,4440400296,,11,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,16,7083,UNI,Uniswap,3935204674,,12,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,17,5426,SOL,Solana,3658820468,,13,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,18,3957,LEO,UNUS SED LEO,3442484038,,14,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,19,5805,AVAX,Avalanche,3397065708,,15,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,20,3717,WBTC,Wrapped Bitcoin,3030172730,wrapped token (BTC),,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,21,1975,LINK,Chainlink,2828877929,,16,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,22,328,XMR,Monero,2683680023,,17,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,23,3794,ATOM,Cosmos,2677160936,,18,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,24,11419,TON,Toncoin,2661281448,,19,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,25,1321,ETC,Ethereum Classic,2177285893,,20,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,26,1831,BCH,Bitcoin Cash,1870702164,,21,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,27,512,XLM,Stellar,1857625608,,22,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,28,3897,OKB,OKB,1560284116,,23,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,29,3635,CRO,Cronos,1408671394,,24,https://coinmarketcap.com/historical/20221231/,2026-12-24
+2022-12-31,30,18876,APE,ApeCoin,1314148798,,25,https://coinmarketcap.com/historical/20221231/,2026-12-24

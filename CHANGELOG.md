@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Decisión: el ranking para elegir las criptomonedas es el snapshot histórico de CoinMarketCap del día anterior al inicio del periodo (o el último anterior), guardado en `data/rankings/`. Se fijan cuatro reglas para monedas que cambian de nombre, caen, desaparecen o tienen huecos. Falta confirmar el periodo.
+- **afecta resultados: sí** (define los datos)
+
 - Cambio: los parámetros del PSO pasan de ω = 0.8, c1 = 0.5, c2 = 0.9 (sin fuente) a ω = 0.72984, c1 = c2 = 1.49618 (Clerc y Kennedy, 2002). Se mantienen 50 partículas (Bratton y Kennedy, 2007). Se adoptan por su fuente; una comparación con datos sintéticos (10 activos, 30 seeds, 3 targets) confirma que no fallan: factibilidad de 30/30 en todos los casos.
 - **afecta resultados: sí** (cambia el movimiento de las partículas en todas las corridas)
 

@@ -9,8 +9,9 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 
 > **M5: real dataset.**
 > M2 and B11 are finished: a run is stored complete and is reproducible, and the
-> PSO parameters have a source. Next, choose the period, the source of the
-> historical market-cap ranking, and what to do with coins that disappear.
+> PSO parameters have a source. The ranking source and the
+> rules for problem coins are decided. Next: confirm the period (candidate
+> 2021–2024), then detect gaps in `dataset::build`.
 >
 > **Working order (decided 2026-12-22):** M2 → review B11 (PSO parameters) →
 > M5 (real dataset) → M5b (exact solution) → M3 (sweep) → M4 → M6 → M7 → M8.
@@ -57,9 +58,9 @@ Review item 11. Details: "PSO parameters" in `PROJECT_CONTEXT.md`.
 Moved before the sweep: with two assets, a binding target practically fixes the
 weights, so tests of λ and convergence say little.
 - [x] Selection rule: the 10 largest by market cap at the **start** of the period, excluding stablecoins, wrapped and staked tokens
-- [ ] Choose the period (at least two years)
-- [ ] Choose the source for the historical market-cap ranking
-- [ ] Decide what to do with coins that disappear or have gaps (preferred: exclude them and report it as a limitation)
+- [ ] Choose the period (candidate: 2021–2024, not decided)
+- [x] Source of the historical ranking: CoinMarketCap snapshot of the day before the period starts (`data/rankings/`)
+- [x] Rules for coins that change, fall, disappear or have gaps (see `PROJECT_CONTEXT.md`)
 - [ ] Detect gaps between consecutive timestamps in `dataset::build` (review item 12)
 - [ ] Download the data, check for gaps and the number of common observations
 - [ ] Repeat the λ verification on this dataset
@@ -151,7 +152,7 @@ verify in the original are in [`REPORT_NOTES.md`](REPORT_NOTES.md) (in Spanish).
 
 - Which second velocity model? (candidate: decreasing inertia from 0.9 to 0.4)
 - Which confidence level α for CVaR? Needed by M5b.
-- Dataset: which period, which historical ranking source, and what to do with coins that disappear?
+- Dataset: which period? (candidate: 2021–2024)
 - Include topology or not?
 - Python or R for the Quarto analysis?
 - Velocity after repair: keep the intended step (decided), or try projecting v to sum 0 before moving? Possible question for the advisor; decide before generating real data.
@@ -162,6 +163,7 @@ verify in the original are in [`REPORT_NOTES.md`](REPORT_NOTES.md) (in Spanish).
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-12-24: M5: ranking rule (day before the period starts, CoinMarketCap) and rules for problem coins recorded; rankings of 2020-12-31 and 2022-12-31 stored in `data/rankings/`. Next: confirm the period, then gap detection in `build`.
 - 2026-12-24: B11 finished: `ω = 0.72984, c1 = c2 = 1.49618` (affects results), checked against the previous values with `examples/compare_inertia_parameters.rs`. Created `REPORT_NOTES.md` (justifications and references to verify) and `references.bib`. Compared candidate periods for M5 without storing anything. Next: M5, choosing the real dataset.
 - 2026-12-24: M2: `optimize-single-test` stores its experiment and run through `experiments::run_single`; a test repeats a run bit by bit using only the database. Decided: sweeps (M3) will require a clean tree, after resolving A5. Validated a real run (AAPL/NVDA, version `0.2.0+53a56c6`): the CLI output matches `runs`, with 100 consecutive iterations from 0 and 50 particles in each. **M2 finished.** Next: B11 (PSO parameters).
 - 2026-12-23: M2: `create_run` and `finish_run` store a run with all its records, or mark it `failed`. A run that misses the target is `completed` and infeasible; non-finite final values fail the run. Documented what `NULL` means in each column. Next: connect `optimize-single-test`.

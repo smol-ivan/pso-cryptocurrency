@@ -11,7 +11,7 @@ vigente está en [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md); las referencias, en
 - **Solo fuente secundaria:** el dato viene de otro texto que lo cita. No citar en el reporte hasta verificarlo.
 - **Sin fuente:** falta buscarla, o es una decisión propia que no la necesita (se indica cuál).
 
-Hoy **ninguna** fuente está verificada en el original.
+Hoy **ningún** artículo o libro está verificado en el original. Los rankings de CoinMarketCap son datos consultados directamente.
 
 ## Referencias por verificar en el original
 
@@ -193,10 +193,24 @@ no permite afirmar que sean mejores en general. Se repite con
 
 ### Selección de criptomonedas
 
-- **Decisión (2026-12-22):** las 10 mayores por capitalización **al inicio del periodo**, sin stablecoins, monedas envueltas ni en staking.
-- **Justificación:** usa solo información disponible en ese momento, para no elegir monedas porque ya sabemos que les fue bien. Las envueltas y en staking casi duplican a la moneda original.
-- **Alternativas descartadas:** elegir las mayores de hoy (sesgo de selección).
-- **Pendiente:** periodo, fuente del ranking y regla para las monedas que desaparecen.
-- **Fuentes:** `@survivorship2022` para el tamaño del sesgo de supervivencia.
+- **Decisión (2026-12-22; detalles 2026-12-24):** las 10 mayores por capitalización **el día anterior al inicio del periodo**, sin stablecoins, monedas envueltas ni en staking. El ranking sale del snapshot histórico de CoinMarketCap de ese día o, si no existe, del último anterior. Los primeros 30 lugares y el motivo de cada exclusión están en `data/rankings/`.
+- **Justificación:** usa solo información disponible antes del primer precio, para no elegir monedas porque ya sabemos que les fue bien. Las envueltas y en staking casi duplican a la moneda original.
+- **Alternativas descartadas:** elegir las mayores de hoy (sesgo de selección); usar el snapshot del mismo día de inicio; la API de CoinGecko (su plan gratuito solo cubre 365 días); Coin Metrics (cubre menos monedas).
+- **Orden real de los pasos (declararlo si se describe el proceso):** esta versión de la regla se registró **después** de una primera revisión exploratoria, en la que ya se habían visto precios y algunos rendimientos de Yahoo para las monedas del 1 de enero de 2019, 2021 y 2022. No se eligió por esos resultados, y para 2021 las 10 monedas son las mismas con el snapshot del 31 de diciembre que con el del 1 de enero.
+- **Pendiente:** el periodo. Candidato: 2021–2024; 2023–2025 solo como comparación.
+- **Fuentes:** `@coinmarketcap20201231`, `@coinmarketcap20221231`.
+- **Estado:** rankings consultados directamente en la página. El resto es decisión propia.
+- **Sección sugerida:** Metodología, datos.
+
+### Monedas que cambian, caen o desaparecen
+
+- **Decisión (2026-12-24):**
+  1. Cambio de nombre o migración 1:1: es el mismo activo; se unen las series y se documenta la fecha.
+  2. Cae mucho, pero sigue cotizando: se queda.
+  3. La serie termina antes que el periodo o no está en Yahoo: se excluye, entra la siguiente del ranking y se reporta.
+  4. Faltan días sueltos: se reportan; `build` debe fallar si hay huecos (pendiente) y se decide caso por caso.
+- **Justificación:** quitar una moneda por lo que le pasó **después** introduce sesgo de supervivencia. La regla 3 conserva parte de ese sesgo, y hay que declararlo como limitación.
+- **Alternativas descartadas:** excluir cualquier moneda con una caída extrema; rellenar los días faltantes.
+- **Fuentes:** `@survivorship2022` para el tamaño del sesgo, en general; no se encontró un estudio de las 10 mayores.
 - **Estado:** solo fuente secundaria.
 - **Sección sugerida:** Metodología, datos; limitaciones.
