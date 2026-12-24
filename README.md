@@ -35,7 +35,7 @@ just up                              # start PostgreSQL + Metabase
 just migrate                         # apply database migrations
 just dev-update                      # download market data for config.toml tickers
 just dev-bound                       # show the feasible target-return range
-just dev-single                      # run one seeded PSO optimization
+just dev-single                      # run one seeded PSO optimization and store it
 ```
 
 The binary does not read `.env` by itself; `DATABASE_URL` must be in the
@@ -49,7 +49,7 @@ pso-crypto [--config <path>] <command>
 
   update-db                 Download market data from Yahoo Finance and store it
   target-bounds             Print min/max target return for the configured dataset
-  optimize-single-test      Run one PSO optimization
+  optimize-single-test      Run one PSO optimization and store it
       -t, --target-return   Override single_test.target_return
       -s, --seed            Override pso.seed
 ```

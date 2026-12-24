@@ -1,13 +1,12 @@
 use clap::Parser;
-use ndarray_rand::rand::SeedableRng;
-use ndarray_rand::rand::rngs::StdRng;
 
 use pso_cryptocurrency::build_info::algorithm_version;
 use pso_cryptocurrency::config::Settings;
 use pso_cryptocurrency::domain::annualization::{annualized_return, annualized_volatility};
+use pso_cryptocurrency::experiments::run_single;
 use pso_cryptocurrency::market_data::repository::save_assets;
 use pso_cryptocurrency::market_data::{dataset::build, provider::download};
-use pso_cryptocurrency::optimizer::pso::{MemoryRecorder, Pso, RiskConfig};
+use pso_cryptocurrency::optimizer::pso::RiskConfig;
 
 use anyhow::{Context, Result};
 use sqlx::postgres::PgPoolOptions;
@@ -82,30 +81,18 @@ async fn main() -> Result<()> {
                 settings.dataset.end,
             )
             .await?;
-            let target_return = settings.single_test.target_return;
-            let seed = settings.pso.seed;
-            let rng = StdRng::seed_from_u64(seed);
-
-            let mut recorder = MemoryRecorder::new(settings.recording.particles);
-
-            let mut pso = Pso::new(
-                settings.pso.fitness.build(),
-                settings.pso.velocity.build(),
-                dataset.assets.len(),
-                settings.pso.swarm_size,
-                dataset.returns,
-                target_return,
-                settings.pso.iterations,
-                rng,
-            );
-
             let periods = settings.dataset.periods_per_year;
             println!(
                 "Starting PSO optimization with target return: {}, seed: {}",
-                describe_return(target_return, periods),
-                seed
+                describe_return(settings.single_test.target_return, periods),
+                settings.pso.seed
             );
-            let result = pso.optimization(&mut recorder)?;
+            let run = run_single(&pool, &settings, &dataset).await?;
+            let result = &run.result;
+            println!(
+                "Stored as run {} of experiment {}",
+                run.run_id, run.experiment_id
+            );
             println!(
                 "Optimization finished after {} iterations with fitness {:?}",
                 result.iterations_run, result.best.eval.fitness

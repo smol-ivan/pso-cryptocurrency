@@ -73,7 +73,7 @@ just up / just down       # PostgreSQL 17 + Metabase (docker compose)
 just migrate              # apply sqlx migrations
 just dev-update           # download Yahoo data for config.toml tickers -> market_prices
 just dev-bound            # print min/max feasible target return for the dataset
-just dev-single           # run one seeded PSO optimization
+just dev-single           # run one seeded PSO optimization and store it
 just doc-open             # rustdoc with KaTeX math
 cargo test                # all tests live in tests/ (no in-source test modules)
 just test-db              # DB tests (#[ignore]); needs `just up` + DATABASE_URL
@@ -96,7 +96,8 @@ CLI: `pso-crypto [--config path] {update-db|target-bounds|optimize-single-test [
   `NoopRecorder`) captures per-iteration and per-particle snapshots.
 - `experiments/`: the layer above `Pso`. `repository.rs` has `create_experiment`
   (experiment + return matrix, one transaction); `runs.rs` has `create_run` and
-  `finish_run` (records + `completed`, or `failed`). **The CLI does not use it yet.**
+  `finish_run` (records + `completed`, or `failed`); `single.rs` has `run_single`,
+  which `optimize-single-test` calls.
 - `build_info.rs`: `algorithm_version()` = `CARGO_PKG_VERSION+githash[.dirty]`.
 - `migrations/`: `market_prices`; `experiments → experiment_returns` (return
   matrix) and `experiments → runs → run_iterations → run_particle_iterations`.

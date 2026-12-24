@@ -85,9 +85,6 @@ Known open issues in the formulation:
   (TODOs in `pso.rs` and `particle.rs`).
 - PSO parameters have no source yet. Proposed baseline, to be confirmed in
   review item B11: Clerc & Kennedy (`ω = 0.7298, c1 = c2 = 1.49618`).
-- Until the CLI calls `experiments::create_experiment` (M2), nothing stores the
-  return matrix, so a run cannot be fully recomputed: `update-db` overwrites
-  prices, and the stored covariance is enough for variance but not for CVaR.
 
 ## Architecture
 
@@ -103,8 +100,8 @@ Yahoo Finance ──update-db──▶ PostgreSQL: market_prices
                                    ▼
              RunResult + per-iteration / per-particle records
                                    │
-                      (planned) PostgreSQL: experiments → runs
-                                   │       → run_iterations → run_particle_iterations
+              PostgreSQL: experiments → experiment_returns
+                                   │  → runs → run_iterations → run_particle_iterations
                                    ▼
             Metabase (quick exploration)   Quarto (dashboard + report)
 ```
@@ -139,8 +136,8 @@ extension points for new variants. Each one also exposes `name()` and
 ### Run lifecycle
 
 Decided 2026-12-22. Implemented in `src/experiments/` (`create_experiment`,
-`create_run`, `finish_run`); connecting it to the CLI is pending (M2). A rollback
-must never erase the record of a failed run.
+`create_run`, `finish_run`); `optimize-single-test` uses it through `run_single`.
+A rollback must never erase the record of a failed run.
 
 1. Insert the experiment with its return matrix (in the same transaction) and
    the run (`running`), and **commit before optimizing**.
@@ -171,6 +168,12 @@ A retry is a new row, so every failed attempt is kept, while running and
 completed runs still cannot be duplicated. A retry must use the same algorithm
 version, configuration, and data; otherwise it is a new experiment. Analysis
 queries must filter by `status = 'completed'`.
+
+**Reproducing a run.** The database is enough: the return matrix
+(`experiment_returns`), `experiments.config`, and the `target_return` and `seed`
+of the run give the same weights and fitness bit by bit, with the same
+`algorithm_version` (tested in `tests/single_run.rs`). `update-db` may overwrite
+prices without affecting stored experiments.
 
 ### NULL and non-finite values
 

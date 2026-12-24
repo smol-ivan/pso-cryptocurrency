@@ -8,9 +8,8 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 ## Current focus
 
 > **M2: persist one complete run in PostgreSQL.**
-> `src/experiments/` can store an experiment with its return matrix and the
-> outcome of a run, completed or failed, but the CLI does not call it yet.
-> Next, connect it to `optimize-single-test`.
+> `optimize-single-test` stores its experiment and its run. Next, validate a
+> real run: compare the database with the CLI output and check the row counts.
 > Design: "Run lifecycle" in `PROJECT_CONTEXT.md`; steps: `EXPERIMENT-ROADMAP.md`, Phase 2.
 >
 > **Working order (decided 2026-12-22):** M2 → review B11 (PSO parameters) →
@@ -44,8 +43,8 @@ Follows `EXPERIMENT-ROADMAP.md`, Phases 2–3.
   - [x] Validate that the number of rows matches the dataset observations (`n_observations`)
 - [x] Repository: create a run (`running`), insert iterations and particles, finalize the run (`experiments::{create_run, finish_run}`)
 - [x] A failed run keeps its `runs` row: the row is committed before optimizing, and `failed` is written outside the rolled-back transaction
-- [ ] Wire `optimize-single-test` to persist (status `completed` / `failed`)
-  - [ ] Apply `--seed` and `--target-return` to `Settings` **before** creating the experiment, so the stored configuration is the one that was used
+- [x] Wire `optimize-single-test` to persist (status `completed` / `failed`)
+  - [x] Apply `--seed` and `--target-return` to `Settings` **before** creating the experiment, so the stored configuration is the one that was used
 - [ ] Validate: compare the DB contents with the CLI output, check row counts, tests (including a failure halfway through the inserts)
 
 ### B11: PSO parameters ⏳
@@ -74,6 +73,8 @@ weights, so tests of λ and convergence say little.
 
 ### M3: Experiments and target sweep 💤
 Follows `EXPERIMENT-ROADMAP.md`, Phases 4–6.
+- [ ] **Prerequisite:** resolve review item A5. `.dirty` must count only changes that can affect results (`src/`, `Cargo.toml`, `Cargo.lock`, `build.rs`, `migrations/`), not documentation, and must not be stale
+- [ ] Refuse to run a sweep when `algorithm_version` is `.dirty` (`optimize-single-test` only warns; decided 2026-12-24)
 - [ ] Experiment runner: one experiment → many runs (targets × seeds)
 - [ ] Target-return sweep over the common grid (from the minimum-risk portfolios, **not** the smallest asset mean, to the largest asset mean)
 - [ ] Multiple seeds per target
@@ -136,7 +137,6 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 - [x] Rewrite `README.md` for the Rust version
 - [ ] `.github/copilot-instructions.md` is superseded by `CLAUDE.md` and cites a test that no longer exists; delete it or keep it in sync
 - [x] Remove the test migration (`resultados` table); the history was reset because the DB only held re-downloadable data
-- [ ] `build.rs`: limit the `.dirty` check to code; today editing any tracked file (even a `.md`) can mark a run as dirty (review item 5, reopened)
 - [ ] `config.example.toml` uses stocks with `periods_per_year = 365`, which inflates the annualized values (about 252 for stocks); fix it when switching to crypto
 - [ ] Code TODOs: non-finite fitness handling, DB health check, dimension validation, ticker validation
 - [ ] Work through `docs/REVIEW-2026-11-26.md` (open: 5, B11–B13b, and sections C–D)
@@ -156,6 +156,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-12-24: M2: `optimize-single-test` stores its experiment and run through `experiments::run_single`; a test repeats a run bit by bit using only the database. Decided: sweeps (M3) will require a clean tree, after resolving A5. Next: validate a real run against the CLI output.
 - 2026-12-23: M2: `create_run` and `finish_run` store a run with all its records, or mark it `failed`. A run that misses the target is `completed` and infeasible; non-finite final values fail the run. Documented what `NULL` means in each column. Next: connect `optimize-single-test`.
 - 2026-12-23: M2: `experiments::create_experiment` stores an experiment and its return matrix in one transaction, with typed validation errors (`InvalidExperiment`). Documented that each return carries the timestamp of its final price. Next: repository functions for runs.
 - 2026-12-22: M2: `runs_unique_active` replaces the unique constraint on `runs`, so failed runs can be retried and are kept; new table `experiment_returns` stores the return matrix; the revert test now runs the real `.down.sql`. Claude now makes the commits (rules in `CLAUDE.md`). Next: repository function that creates an experiment with its matrix.

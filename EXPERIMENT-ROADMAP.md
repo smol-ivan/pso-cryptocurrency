@@ -11,9 +11,8 @@ starting the next one.
   per particle per iteration.
 - `RunResult` contains the best solution (`BestSolution { weights, eval }`),
   iteration count, evaluation count, duration, and stop reason.
-- `optimize-single-test` runs one optimization and prints a small result.
-- `src/experiments/` stores an experiment with its return matrix, and a run with
-  the recorder contents and `RunResult`, but the CLI does not call it yet.
+- `optimize-single-test` runs one optimization, stores it as an experiment with
+  one run (`experiments::run_single`), and prints a small result with their ids.
 
 ## Phase 1: Make one run reliable
 
@@ -83,7 +82,7 @@ Implementation order:
    batches and mark the run `completed` with its final results.
 6. [x] Repository: on error, roll back and then mark the run `failed` in a
    separate statement, only if it is still `running`.
-7. [ ] Connect `MemoryRecorder` output and `RunResult` to those functions in
+7. [x] Connect `MemoryRecorder` output and `RunResult` to those functions in
    `optimize-single-test`. Apply `--seed` and `--target-return` to `Settings`
    before creating the experiment, so the stored configuration is the one used.
 
