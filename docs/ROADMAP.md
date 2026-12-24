@@ -7,10 +7,10 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 
 ## Current focus
 
-> **M2: persist one complete run in PostgreSQL.**
-> `optimize-single-test` stores its experiment and its run. Next, validate a
-> real run: compare the database with the CLI output and check the row counts.
-> Design: "Run lifecycle" in `PROJECT_CONTEXT.md`; steps: `EXPERIMENT-ROADMAP.md`, Phase 2.
+> **B11: PSO parameters.**
+> M2 is finished: `optimize-single-test` stores a complete, reproducible run.
+> Next, choose PSO parameters with a source before generating real results
+> (review item 11 in `REVIEW-2026-11-26.md`).
 >
 > **Working order (decided 2026-12-22):** M2 → review B11 (PSO parameters) →
 > M5 (real dataset) → M5b (exact solution) → M3 (sweep) → M4 → M6 → M7 → M8.
@@ -32,7 +32,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 - [x] Crate documentation with KaTeX math
 - [x] `algorithm_version()` build metadata
 
-### M2: Persist a single run 🔄
+### M2: Persist a single run ✅
 Follows `EXPERIMENT-ROADMAP.md`, Phases 2–3.
 - [x] Schema migration for the results tables
 - [x] Migration: replace `runs_unique_target_seed` with a partial unique index that ignores failed runs, so a failed run can be retried and its record is kept
@@ -45,7 +45,7 @@ Follows `EXPERIMENT-ROADMAP.md`, Phases 2–3.
 - [x] A failed run keeps its `runs` row: the row is committed before optimizing, and `failed` is written outside the rolled-back transaction
 - [x] Wire `optimize-single-test` to persist (status `completed` / `failed`)
   - [x] Apply `--seed` and `--target-return` to `Settings` **before** creating the experiment, so the stored configuration is the one that was used
-- [ ] Validate: compare the DB contents with the CLI output, check row counts, tests (including a failure halfway through the inserts)
+- [x] Validate: compare the DB contents with the CLI output, check row counts, tests (including a failure halfway through the inserts)
 
 ### B11: PSO parameters ⏳
 Review item 11. Decide before generating real results; it does not block M2.
@@ -156,7 +156,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
-- 2026-12-24: M2: `optimize-single-test` stores its experiment and run through `experiments::run_single`; a test repeats a run bit by bit using only the database. Decided: sweeps (M3) will require a clean tree, after resolving A5. Next: validate a real run against the CLI output.
+- 2026-12-24: M2: `optimize-single-test` stores its experiment and run through `experiments::run_single`; a test repeats a run bit by bit using only the database. Decided: sweeps (M3) will require a clean tree, after resolving A5. Validated a real run (AAPL/NVDA, version `0.2.0+53a56c6`): the CLI output matches `runs`, with 100 consecutive iterations from 0 and 50 particles in each. **M2 finished.** Next: B11 (PSO parameters).
 - 2026-12-23: M2: `create_run` and `finish_run` store a run with all its records, or mark it `failed`. A run that misses the target is `completed` and infeasible; non-finite final values fail the run. Documented what `NULL` means in each column. Next: connect `optimize-single-test`.
 - 2026-12-23: M2: `experiments::create_experiment` stores an experiment and its return matrix in one transaction, with typed validation errors (`InvalidExperiment`). Documented that each return carries the timestamp of its final price. Next: repository functions for runs.
 - 2026-12-22: M2: `runs_unique_active` replaces the unique constraint on `runs`, so failed runs can be retried and are kept; new table `experiment_returns` stores the return matrix; the revert test now runs the real `.down.sql`. Claude now makes the commits (rules in `CLAUDE.md`). Next: repository function that creates an experiment with its matrix.

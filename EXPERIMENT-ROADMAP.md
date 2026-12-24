@@ -111,14 +111,14 @@ one failure while inserting records
 
 Goal: prove that database data matches the in-memory run.
 
-- [ ] Retrieve a run by ID.
-- [ ] Compare its final result with the values printed by the CLI.
-- [ ] Confirm iteration indexes start at zero and are consecutive.
-- [ ] Confirm every iteration has the expected number of particle rows
+- [x] Retrieve a run by ID.
+- [x] Compare its final result with the values printed by the CLI.
+- [x] Confirm iteration indexes start at zero and are consecutive.
+- [x] Confirm every iteration has the expected number of particle rows
       (zero when `particles_recorded` is false).
-- [ ] Confirm the final global best is represented in the run result.
-- [ ] Confirm a run can be inspected after restarting the program.
-- [ ] Add focused tests for repository inserts and run completion.
+- [x] Confirm the final global best is represented in the run result.
+- [x] Confirm a run can be inspected after restarting the program.
+- [x] Add focused tests for repository inserts and run completion.
 
 At this point, the system should support reliable single-run analysis without
 any frontier-specific tables or orchestration.
