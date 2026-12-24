@@ -10,6 +10,7 @@ Quarto (planned) for the analysis dashboard and the final report.
 - `docs/ROADMAP.md`: **project status, current focus, next steps**. Start here.
 - `docs/PROJECT_CONTEXT.md`: goals, scope, methodology decisions, architecture.
 - `docs/NOTES.md`: reference notes (migration rules, DB inspection tools).
+- `docs/REPORT_NOTES.md`: justifications and sources for the final report (Spanish).
 - `docs/REVIEW-2026-11-26.md`: code and methodology review; some items are still open.
 - `EXPERIMENT-ROADMAP.md`: detailed step-by-step plan for persisting runs and
   building experiments (milestones M2–M3 of the main roadmap).
@@ -17,8 +18,8 @@ Quarto (planned) for the analysis dashboard and the final report.
 ## Working with the user
 
 - The user writes in Spanish; reply in Spanish. Code, comments, and docs are in English.
-  Exceptions, in Spanish: the Quarto glossary (`docs/glossary/`, planned), because
-  it feeds the final report, and `CHANGELOG.md`.
+  Exceptions, in Spanish: `docs/REPORT_NOTES.md` and the Quarto glossary
+  (`docs/glossary/`, planned), because they feed the final report, and `CHANGELOG.md`.
 - The user is new to data analysis and experimental design: explain the reasoning
   behind recommendations, and prefer the simplest approach that is still rigorous.
 - At the end of a work session (or when a milestone step changes), update
@@ -28,6 +29,10 @@ Quarto (planned) for the analysis dashboard and the final report.
 - Methodology changes (return definition, fitness formula, constraints,
   annualization) affect results: record them in `docs/PROJECT_CONTEXT.md` under
   "Methodology decisions" and in `CHANGELOG.md` with "afecta resultados: sí/no".
+- Every methodology decision updates **both** `docs/PROJECT_CONTEXT.md` (the
+  technical decision) and `docs/REPORT_NOTES.md` (justification, discarded
+  alternatives, sources and their state, report section). New sources go in
+  `docs/references.bib`; never invent bibliographic data, mark what is missing.
 
 ## Commits and GitHub
 

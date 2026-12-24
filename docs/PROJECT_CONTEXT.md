@@ -53,7 +53,8 @@ rebalancing strategies, live trading.
 ## Methodology decisions
 
 Changing any of these changes results. Record each change here and in
-`CHANGELOG.md`.
+`CHANGELOG.md`. Justifications, discarded alternatives, and sources for the
+report go in [`REPORT_NOTES.md`](REPORT_NOTES.md) (in Spanish).
 
 | Topic | Current decision |
 |---|---|
@@ -105,41 +106,21 @@ A test derives ω, c1 and c2 from the formula. Five decimals are kept because
 c1 + c2 < 24(1 − ω²)/(7 − 5ω). Here 2.99 < 3.35. The condition does not consider
 our repair step, so it is a guide, not a proof.
 
-**Difference from Bratton & Kennedy.** Their standard PSO uses a **ring**
-topology; ours uses the **global best**. A ring spreads information slowly to
-avoid getting trapped in local optima. Our problems have no local optima other
-than the global one: portfolio variance and CVaR are convex in the weights, the
-penalty `λ · max(0, τ − r̄(w))` is convex too, and so is the set of long-only,
-fully invested portfolios. The faster topology is therefore a reasonable choice.
-Convexity does not guarantee that a swarm converges, though: it can still stop
-early, which is why results are compared with the exact solution (M5b) and the
-iteration budget is checked (M6).
+**Topology.** The standard of Bratton & Kennedy uses a ring; ours uses the global
+best, justified because variance and CVaR give convex problems.
 
-**Check against the previous values.** Same synthetic returns (10 assets, 730
-days), 30 seeds, targets, 50 particles and 100 iterations for both. The gap is
-relative to the best solution known, from longer runs of both configurations.
-
-| Target | Parameters | Feasible | Mean gap | Largest gap | Fitness std | Last improvement (mean iteration) |
-|---|---|---|---|---|---|---|
-| Loose (does not bind) | previous | 30/30 | 0.12 % | 2.62 % | 1.6e-6 | 96.0 |
-| | new | 30/30 | 0.11 % | 2.62 % | 1.6e-6 | 97.0 |
-| Middle | previous | 30/30 | 0.95 % | 10.62 % | 1.3e-5 | 95.4 |
-| | new | 30/30 | 0.46 % | 2.32 % | 3.9e-6 | 93.0 |
-| Near the maximum | previous | 30/30 | 0.43 % | 5.64 % | 2.7e-5 | 91.0 |
-| | new | 30/30 | 0.27 % | 0.78 % | 6.8e-6 | 89.1 |
-
-The new values do not fail, and vary less across seeds at the two binding
-targets. This is one synthetic dataset, so it supports nothing more general. Both
-configurations still improve near iteration 90 or later, which confirms that 100
-iterations must be reviewed in M6. Reproduce it with
+**Check against the previous values.** On synthetic data, the new values are
+feasible in 30/30 runs at the three targets tested and do not increase the gap to
+the best known solution. Both sets still improve near iteration 90, so the limit
+of 100 iterations must be reviewed in M6. Reproduce it with
 `cargo run --release --example compare_inertia_parameters`.
 
-**Candidate for M4: decreasing inertia**, linearly from 0.9 to 0.4 (Shi &
-Eberhart, 1999). They used **c1 = c2 = 2.0**. Using 1.49618 instead is **our
-adaptation**, so that inertia is the only difference from the baseline and its
-effect can be isolated; the report must not present it as their configuration.
-With c1 + c2 = 2.99, Poli's condition holds only for ω below about 0.785, so
-roughly the first 23 % of the run would be outside the stable region.
+**Candidate for M4:** inertia decreasing linearly from 0.9 to 0.4 (Shi &
+Eberhart, 1999), with our c1 = c2 = 1.49618 instead of their 2.0. This is our
+adaptation, to isolate the effect of inertia.
+
+Results table, full justification, and state of each source:
+[`REPORT_NOTES.md`](REPORT_NOTES.md), "Parámetros del PSO".
 
 ## Architecture
 
