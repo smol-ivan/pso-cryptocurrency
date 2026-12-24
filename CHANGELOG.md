@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Decisión: el ranking para elegir las criptomonedas es el snapshot histórico de CoinMarketCap del día anterior al inicio del periodo (o el último anterior), guardado en `data/rankings/`. Se fijan cuatro reglas para monedas que cambian de nombre, caen, desaparecen o tienen huecos. Falta confirmar el periodo.
+- Decisión: el periodo es 2021–2024 (1 461 retornos diarios desde el cierre del 31 de diciembre de 2020) con BTC, ETH, XRP, DOT, LTC, BCH, ADA, BNB, LINK y BSV. 2025–2026 queda como posible evaluación fuera de muestra, sin decidir.
+- **afecta resultados: sí** (define los datos)
+
+- Decisión: el ranking para elegir las criptomonedas es el snapshot histórico de CoinMarketCap del día anterior al inicio del periodo (o el último anterior), guardado en `data/rankings/`. Se fijan cuatro reglas para monedas que cambian de nombre, caen, desaparecen o tienen huecos.
 - **afecta resultados: sí** (define los datos)
 
 - Cambio: los parámetros del PSO pasan de ω = 0.8, c1 = 0.5, c2 = 0.9 (sin fuente) a ω = 0.72984, c1 = c2 = 1.49618 (Clerc y Kennedy, 2002). Se mantienen 50 partículas (Bratton y Kennedy, 2007). Se adoptan por su fuente; una comparación con datos sintéticos (10 activos, 30 seeds, 3 targets) confirma que no fallan: factibilidad de 30/30 en todos los casos.

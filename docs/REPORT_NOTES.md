@@ -194,13 +194,24 @@ no permite afirmar que sean mejores en general. Se repite con
 ### Selección de criptomonedas
 
 - **Decisión (2026-12-22; detalles 2026-12-24):** las 10 mayores por capitalización **el día anterior al inicio del periodo**, sin stablecoins, monedas envueltas ni en staking. El ranking sale del snapshot histórico de CoinMarketCap de ese día o, si no existe, del último anterior. Los primeros 30 lugares y el motivo de cada exclusión están en `data/rankings/`.
-- **Justificación:** usa solo información disponible antes del primer precio, para no elegir monedas porque ya sabemos que les fue bien. Las envueltas y en staking casi duplican a la moneda original.
+- **Justificación:** usa solo información disponible antes del primer retorno, para no elegir monedas porque ya sabemos que les fue bien. Las envueltas y en staking casi duplican a la moneda original.
 - **Alternativas descartadas:** elegir las mayores de hoy (sesgo de selección); usar el snapshot del mismo día de inicio; la API de CoinGecko (su plan gratuito solo cubre 365 días); Coin Metrics (cubre menos monedas).
 - **Orden real de los pasos (declararlo si se describe el proceso):** esta versión de la regla se registró **después** de una primera revisión exploratoria, en la que ya se habían visto precios y algunos rendimientos de Yahoo para las monedas del 1 de enero de 2019, 2021 y 2022. No se eligió por esos resultados, y para 2021 las 10 monedas son las mismas con el snapshot del 31 de diciembre que con el del 1 de enero.
-- **Pendiente:** el periodo. Candidato: 2021–2024; 2023–2025 solo como comparación.
+- **Margen del último lugar:** Bitcoin SV entró en el décimo con 3 046 millones USD, contra 2 813 millones de Stellar (8 % más). La selección es sensible en ese lugar: un ranking de otro día u otra fuente podría cambiarla. Conviene mencionarlo en el reporte.
 - **Fuentes:** `@coinmarketcap20201231`, `@coinmarketcap20221231`.
 - **Estado:** rankings consultados directamente en la página. El resto es decisión propia.
 - **Sección sugerida:** Metodología, datos.
+
+### Periodo de estudio
+
+- **Decisión (2026-12-24):** retornos diarios del 1 de enero de 2021 al 31 de diciembre de 2024: 1 461 por moneda, a partir de 1 462 cierres (el primero, el del 31 de diciembre de 2020). Monedas: BTC, ETH, XRP, DOT, LTC, BCH, ADA, BNB, LINK y BSV.
+- **Justificación:** cubre subida, caída y recuperación, y da unas 73 observaciones en la cola para un CVaR con α = 95 %. Las 10 monedas tienen todos los días en Yahoo Finance.
+- **Declarar en el reporte:** el periodo se eligió **conociendo** las etapas del mercado, justamente para cubrirlas; no es una elección a ciegas. Las monedas, en cambio, salen de la regla. Los resultados describen este periodo y no predicen otros.
+- **Alternativas descartadas:** 2019–2022 (mercado más antiguo); 2022–2025 (exige decidir cómo tratar el colapso de LUNA); 2023–2025 (Yahoo no tiene la serie de MATIC antes del 30 de octubre de 2023, y su reemplazo, SHIB, tiene precios muy redondeados).
+- **Sin decidir:** usar 2025–2026 para evaluar fuera de muestra.
+- **Fuentes:** falta citar Yahoo Finance como origen de los precios, y una fuente para describir las etapas del mercado.
+- **Estado:** sin fuente (decisión propia; falta respaldar las etapas).
+- **Sección sugerida:** Metodología, datos; limitaciones.
 
 ### Monedas que cambian, caen o desaparecen
 
