@@ -70,7 +70,8 @@ Changing any of these changes results. Record each change here and in
 | Velocity after repair | Repair changes only the position; the velocity keeps the step the particle **intended** to take (classic "move, then repair"). Normalization alters almost every step (r₁ ⊙ (pbest − x) does not sum to 0), so in a 10-asset test the stored velocity differed from the actual displacement by ~25 %. Consequence for analysis: `velocity_norm_*` and stored velocities measure intended steps, not movement; use diversity metrics or differences of consecutive positions for actual movement. Alternatives considered: velocity = actual displacement, or projecting v to sum 0 before moving (both change results). |
 | Initialization | **Uniform over the simplex** (Dirichlet(1): normalized Exp(1) draws); zero velocity. Every feasible portfolio is equally likely as a starting point. Changed 2026-11-28 from normalized U(0,1) draws, which bias the swarm toward equal weights (mean largest weight with 20 assets: 0.097 vs 0.180 for Dirichlet). In a 10-asset test (30 seeds) the old method was slightly better for diversified optima (mid targets) and Dirichlet better and ~20 % faster for concentrated optima (high targets); chosen mainly because it is unbiased. |
 | Stopping | Fixed number of iterations (`StopReason::MaxIterations`) |
-| Topology | Global best only |
+| Topology | Global best only. See "PSO parameters" for how this differs from Bratton & Kennedy (2007) |
+| PSO parameters (decided 2026-12-24) | `ω = 0.72984`, `c1 = c2 = 1.49618`, 50 particles; the iteration budget is decided in M6. Sources and evidence: "PSO parameters" below |
 | Dataset selection (decided 2026-12-22; dataset pending, M5) | The 10 largest cryptocurrencies by market cap **at the start of the period**, excluding stablecoins, wrapped tokens and staked tokens. The rule uses only information available at the start, to avoid selection bias (choosing coins because we know they did well). Wrapped and staked tokens nearly duplicate their underlying coin (e.g. WBTC and BTC). Pending: the period (at least two years), the source of the historical ranking, and coins that disappear or have gaps. Preferred option for the last one: exclude them and report it as a limitation, because dropping a coin for what happened **later** brings back part of the bias (survivorship); list the excluded coins in the report. |
 | Second risk measure (decided 2026-12-22; planned, M4) | **CVaR** (expected loss in the worst 1 − α of periods). It looks at the tail, unlike variance, and also has an exact solution (LP). Pending: α. With α = 95 %, one year of daily data leaves only about 18 observations in the tail, hence at least two years. λ must be verified again because the units change. |
 | Exact reference (decided 2026-12-22; planned, M5b) | Solve the same problems exactly (QP for variance, LP for CVaR) as a reference for PSO. It gives the distance to the true optimum (not only the variability across seeds), the exact lower bound of the target grid, and the multiplier of the return constraint, which is the threshold for λ. **Discuss with the advisor:** why use PSO if an exact solution exists? Justification: the project compares PSO configurations, and a problem with a known optimum is what allows measuring how good each one is; PSO is not claimed to beat the exact method here. PSO would also apply to variants that a QP or LP cannot handle directly (e.g. cardinality limits), which are out of scope. |
@@ -83,8 +84,62 @@ Known open issues in the formulation:
 
 - How to handle non-finite fitness during global-best selection
   (TODOs in `pso.rs` and `particle.rs`).
-- PSO parameters have no source yet. Proposed baseline, to be confirmed in
-  review item B11: Clerc & Kennedy (`ω = 0.7298, c1 = c2 = 1.49618`).
+
+### PSO parameters
+
+Decided 2026-12-24 (review item 11). They replace `ω = 0.8, c1 = 0.5, c2 = 0.9`,
+which had no source. They are adopted **because of their source**, not because
+they won a comparison.
+
+| Parameter | Value | Source |
+|---|---|---|
+| ω | 0.72984 | Clerc & Kennedy (2002): χ for φ₁ = φ₂ = 2.05 |
+| c1 = c2 | 1.49618 | Same: 2.05 · χ |
+| Swarm size | 50 | Bratton & Kennedy (2007), **cited only for this** |
+| Iterations | pending (M6) | Convergence curves on the real dataset (review item 13b) |
+
+A test derives ω, c1 and c2 from the formula. Five decimals are kept because
+2.05 × 0.7298 is 1.49609, not 1.49618.
+
+**Stability.** Poli (2009): with |ω| < 1 and **c1 = c2**, particles are stable if
+c1 + c2 < 24(1 − ω²)/(7 − 5ω). Here 2.99 < 3.35. The condition does not consider
+our repair step, so it is a guide, not a proof.
+
+**Difference from Bratton & Kennedy.** Their standard PSO uses a **ring**
+topology; ours uses the **global best**. A ring spreads information slowly to
+avoid getting trapped in local optima. Our problems have no local optima other
+than the global one: portfolio variance and CVaR are convex in the weights, the
+penalty `λ · max(0, τ − r̄(w))` is convex too, and so is the set of long-only,
+fully invested portfolios. The faster topology is therefore a reasonable choice.
+Convexity does not guarantee that a swarm converges, though: it can still stop
+early, which is why results are compared with the exact solution (M5b) and the
+iteration budget is checked (M6).
+
+**Check against the previous values.** Same synthetic returns (10 assets, 730
+days), 30 seeds, targets, 50 particles and 100 iterations for both. The gap is
+relative to the best solution known, from longer runs of both configurations.
+
+| Target | Parameters | Feasible | Mean gap | Largest gap | Fitness std | Last improvement (mean iteration) |
+|---|---|---|---|---|---|---|
+| Loose (does not bind) | previous | 30/30 | 0.12 % | 2.62 % | 1.6e-6 | 96.0 |
+| | new | 30/30 | 0.11 % | 2.62 % | 1.6e-6 | 97.0 |
+| Middle | previous | 30/30 | 0.95 % | 10.62 % | 1.3e-5 | 95.4 |
+| | new | 30/30 | 0.46 % | 2.32 % | 3.9e-6 | 93.0 |
+| Near the maximum | previous | 30/30 | 0.43 % | 5.64 % | 2.7e-5 | 91.0 |
+| | new | 30/30 | 0.27 % | 0.78 % | 6.8e-6 | 89.1 |
+
+The new values do not fail, and vary less across seeds at the two binding
+targets. This is one synthetic dataset, so it supports nothing more general. Both
+configurations still improve near iteration 90 or later, which confirms that 100
+iterations must be reviewed in M6. Reproduce it with
+`cargo run --release --example compare_inertia_parameters`.
+
+**Candidate for M4: decreasing inertia**, linearly from 0.9 to 0.4 (Shi &
+Eberhart, 1999). They used **c1 = c2 = 2.0**. Using 1.49618 instead is **our
+adaptation**, so that inertia is the only difference from the baseline and its
+effect can be isolated; the report must not present it as their configuration.
+With c1 + c2 = 2.99, Poli's condition holds only for ω below about 0.785, so
+roughly the first 23 % of the run would be outside the stable region.
 
 ## Architecture
 

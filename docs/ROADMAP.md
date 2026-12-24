@@ -7,10 +7,10 @@ Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later
 
 ## Current focus
 
-> **B11: PSO parameters.**
-> M2 is finished: `optimize-single-test` stores a complete, reproducible run.
-> Next, choose PSO parameters with a source before generating real results
-> (review item 11 in `REVIEW-2026-11-26.md`).
+> **M5: real dataset.**
+> M2 and B11 are finished: a run is stored complete and is reproducible, and the
+> PSO parameters have a source. Next, choose the period, the source of the
+> historical market-cap ranking, and what to do with coins that disappear.
 >
 > **Working order (decided 2026-12-22):** M2 → review B11 (PSO parameters) →
 > M5 (real dataset) → M5b (exact solution) → M3 (sweep) → M4 → M6 → M7 → M8.
@@ -47,12 +47,13 @@ Follows `EXPERIMENT-ROADMAP.md`, Phases 2–3.
   - [x] Apply `--seed` and `--target-return` to `Settings` **before** creating the experiment, so the stored configuration is the one that was used
 - [x] Validate: compare the DB contents with the CLI output, check row counts, tests (including a failure halfway through the inserts)
 
-### B11: PSO parameters ⏳
-Review item 11. Decide before generating real results; it does not block M2.
-- [ ] Confirm the baseline: Clerc & Kennedy (`ω = 0.7298, c1 = c2 = 1.49618`) is proposed, to replace the uncited `0.8, 0.5, 0.9` *(affects results)*
-- [ ] Shortlist the second velocity model with the baseline in mind (see M4)
+### B11: PSO parameters ✅
+Review item 11. Details: "PSO parameters" in `PROJECT_CONTEXT.md`.
+- [x] Baseline: Clerc & Kennedy (`ω = 0.72984, c1 = c2 = 1.49618`), replacing the uncited `0.8, 0.5, 0.9` *(affects results)*
+- [x] Check that they do not fail against the previous values (synthetic data, 3 targets, 30 seeds)
+- [x] Shortlist the second velocity model with the baseline in mind: decreasing inertia (see M4)
 
-### M5: Real dataset 💤
+### M5: Real dataset ⏳
 Moved before the sweep: with two assets, a binding target practically fixes the
 weights, so tests of λ and convergence say little.
 - [x] Selection rule: the 10 largest by market cap at the **start** of the period, excluding stablecoins, wrapped and staked tokens
@@ -85,7 +86,7 @@ Follows `EXPERIMENT-ROADMAP.md`, Phases 4–6.
 ### M4: Algorithm variants 💤
 Goal: two options for each factor.
 - [ ] Second risk measure: CVaR (decided); choose α and verify λ for it
-- [ ] Second velocity model (candidate: decreasing inertia; the constriction factor is ruled out because it is equivalent to the inertia model, review item 11)
+- [ ] Second velocity model (candidate: decreasing inertia from 0.9 to 0.4 with our c1 = c2 = 1.49618, not the 2.0 of Shi & Eberhart, see "PSO parameters" in `PROJECT_CONTEXT.md`; the constriction factor is ruled out because it is equivalent to the inertia model, review item 11)
 - [ ] Before adding it: move `repair_position` out of `VelocityModel` so every model shares the same repair (review item 21)
 - [ ] Decide: include topology (global vs ring) or not
 - [ ] Optional: a convergence-based stopping criterion
@@ -139,11 +140,23 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 - [x] Remove the test migration (`resultados` table); the history was reset because the DB only held re-downloadable data
 - [ ] `config.example.toml` uses stocks with `periods_per_year = 365`, which inflates the annualized values (about 252 for stocks); fix it when switching to crypto
 - [ ] Code TODOs: non-finite fitness handling, DB health check, dimension validation, ticker validation
-- [ ] Work through `docs/REVIEW-2026-11-26.md` (open: 5, B11–B13b, and sections C–D)
+- [ ] Work through `docs/REVIEW-2026-11-26.md` (open: 5, B12–B13b, and sections C–D)
+
+## References to verify in the original
+
+These papers were only checked through secondary sources. Read the original
+(UAM library) before citing each one in the report, and tick it here.
+
+- [ ] Clerc & Kennedy (2002), "The particle swarm – explosion, stability, and convergence in a multidimensional complex space", IEEE Trans. Evol. Comput. 6(1), 58–73. **Must support:** the formula of χ, and φ₁ = φ₂ = 2.05 giving χ ≈ 0.7298
+- [ ] Eberhart & Shi (2000), "Comparing inertia weights and constriction factors in particle swarm optimization", CEC 2000, 84–88. **Must support:** that constriction equals an inertia model with ω = χ and c = 2.05 χ. Check the rounding it uses (secondary sources give both 1.49445 and 1.49618)
+- [ ] Bratton & Kennedy (2007), "Defining a standard for particle swarm optimization", IEEE SIS 2007, 120–127. **Must support:** 50 particles, and that its standard uses a ring topology
+- [ ] Poli (2009), "Mean and variance of the sampling distribution of particle swarm optimizers during stagnation", IEEE Trans. Evol. Comput. 13(4), 712–721. **Must support:** the stability condition and its assumptions (c1 = c2, stagnation). Its title and pages were not checked either
+- [ ] Shi & Eberhart (1999), "Empirical study of particle swarm optimization", CEC 1999, 1945–1950. **Must support:** linear decrease from 0.9 to 0.4 with c1 = c2 = 2.0
+- [ ] Rockafellar & Uryasev (2000), "Optimization of conditional value-at-risk", Journal of Risk 2(3), 21–41. **Must support:** that CVaR is convex in the weights and can be minimized with an LP. Its title and pages were not checked either
 
 ## Open questions
 
-- Which second velocity model? (candidate: decreasing inertia)
+- Which second velocity model? (candidate: decreasing inertia from 0.9 to 0.4)
 - Which confidence level α for CVaR? Needed by M5b.
 - Dataset: which period, which historical ranking source, and what to do with coins that disappear?
 - Include topology or not?
@@ -156,6 +169,7 @@ same set of S seeds (for example N = 20, S = 30). Candidate metrics:
 
 Newest first. One line per session: what changed and where you stopped.
 
+- 2026-12-24: B11 finished: `ω = 0.72984, c1 = c2 = 1.49618` (affects results), checked against the previous values with `examples/compare_inertia_parameters.rs`. Added the list of references to verify. Next: M5, choosing the real dataset.
 - 2026-12-24: M2: `optimize-single-test` stores its experiment and run through `experiments::run_single`; a test repeats a run bit by bit using only the database. Decided: sweeps (M3) will require a clean tree, after resolving A5. Validated a real run (AAPL/NVDA, version `0.2.0+53a56c6`): the CLI output matches `runs`, with 100 consecutive iterations from 0 and 50 particles in each. **M2 finished.** Next: B11 (PSO parameters).
 - 2026-12-23: M2: `create_run` and `finish_run` store a run with all its records, or mark it `failed`. A run that misses the target is `completed` and infeasible; non-finite final values fail the run. Documented what `NULL` means in each column. Next: connect `optimize-single-test`.
 - 2026-12-23: M2: `experiments::create_experiment` stores an experiment and its return matrix in one transaction, with typed validation errors (`InvalidExperiment`). Documented that each return carries the timestamp of its final price. Next: repository functions for runs.

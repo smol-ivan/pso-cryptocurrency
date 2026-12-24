@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Cambio: los parámetros del PSO pasan de ω = 0.8, c1 = 0.5, c2 = 0.9 (sin fuente) a ω = 0.72984, c1 = c2 = 1.49618 (Clerc y Kennedy, 2002). Se mantienen 50 partículas (Bratton y Kennedy, 2007). Se adoptan por su fuente; una comparación con datos sintéticos (10 activos, 30 seeds, 3 targets) confirma que no fallan: factibilidad de 30/30 en todos los casos.
+- **afecta resultados: sí** (cambia el movimiento de las partículas en todas las corridas)
+
 - Decisión: las criptomonedas se eligen con una regla fijada con información disponible al inicio del periodo: las 10 más grandes por capitalización en esa fecha, sin stablecoins, monedas envueltas ni en staking. Pendientes: periodo (mínimo dos años), fuente del ranking histórico y monedas que desaparecen. Se aplica al construir el dataset real (M5).
 - **afecta resultados: sí** (define los datos)
 

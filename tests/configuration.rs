@@ -224,9 +224,43 @@ fn default_component_builders_preserve_effective_parameters() {
     assert_eq!(
         VelocityConfig::default().build().params(),
         serde_json::json!({
-            "c1": 0.5,
-            "c2": 0.9,
-            "inertia": 0.8,
+            "c1": 1.49618,
+            "c2": 1.49618,
+            "inertia": 0.72984,
         })
     );
+}
+
+/// The defaults are the constriction coefficients of Clerc & Kennedy (2002)
+/// for $\varphi_1 = \varphi_2 = 2.05$, written as an inertia model:
+///
+/// $$\chi = \frac{2}{\left|2 - \varphi - \sqrt{\varphi^2 - 4\varphi}\right|},
+/// \qquad \omega = \chi, \quad c_1 = c_2 = 2.05\,\chi$$
+#[test]
+fn default_inertia_parameters_come_from_the_constriction_formula() {
+    let phi: f64 = 2.05 + 2.05;
+    let chi = 2.0 / (2.0 - phi - (phi * phi - 4.0 * phi).sqrt()).abs();
+    let params = InertiaParams::default();
+
+    // Rounded to five decimals.
+    assert!((params.inertia - chi).abs() < 5e-6, "chi = {chi}");
+    assert!((params.c1 - 2.05 * chi).abs() < 5e-6);
+    assert_eq!(params.c1, params.c2);
+
+    // Poli's (2009) stability condition; this form requires c1 = c2.
+    let w = params.inertia;
+    let limit = 24.0 * (1.0 - w * w) / (7.0 - 5.0 * w);
+    assert!(w.abs() < 1.0 && params.c1 + params.c2 < limit, "{limit}");
+}
+
+/// The example must not drift from the documented defaults.
+#[test]
+fn example_configuration_uses_the_default_velocity() {
+    let settings = load_toml(
+        include_str!("../config.example.toml"),
+        clean_environment(),
+        Some("postgres://db"),
+    )
+    .unwrap();
+    assert_eq!(settings.pso.velocity, VelocityConfig::default());
 }

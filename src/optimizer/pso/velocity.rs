@@ -57,11 +57,17 @@ pub struct InertiaParams {
 }
 
 impl Default for InertiaParams {
+    /// Constriction coefficients of Clerc & Kennedy (2002) for
+    /// $\varphi_1 = \varphi_2 = 2.05$, written as an inertia model and rounded
+    /// to five decimals (project decision, 2026-12-24):
+    ///
+    /// $$\omega = \chi = \frac{2}{\left|2 - \varphi - \sqrt{\varphi^2 - 4\varphi}\right|},
+    /// \qquad c_1 = c_2 = 2.05\,\chi, \qquad \varphi = \varphi_1 + \varphi_2$$
     fn default() -> Self {
         Self {
-            c1: 0.5,
-            c2: 0.9,
-            inertia: 0.8,
+            c1: 1.49618,
+            c2: 1.49618,
+            inertia: 0.72984,
         }
     }
 }
