@@ -93,7 +93,7 @@ Goal: two options for each factor.
 
 ### M6: Experimental design and execution 💤
 - [ ] Fix the design: configurations × targets × seeds (see the proposal below)
-- [ ] Check the iteration budget on the real data: convergence curves must flatten before the last iteration (review item 13b)
+- [ ] Decide the iteration limit **before the final sweep**, using the real data and the exact solution (M5b): with 100 iterations there are still improvements near the end. Convergence curves must flatten before the last iteration (review item 13b)
 - [ ] Choose the comparison metrics
 - [ ] Run all experiments and store everything
 
